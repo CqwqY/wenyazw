@@ -79,6 +79,9 @@
     }));
     if (!opts.some(function (o) { return o.value === boardKey; })) boardKey = "all";
     if (filterSeg) { filterSeg.destroy(); filterSeg = null; }
+    /* 板块数量会随作文变化（空板块不返回）。mount 在已有 .rs__item 时会复用旧按钮，
+       标签数变少就残留、变多就缺失，位置错乱看着像字重叠。每次重建前清空容器。 */
+    box.innerHTML = "";
     if (window.RubberSegment) {
       filterSeg = window.RubberSegment.mount(box, {
         items: opts, value: boardKey, size: "sm", equalSlots: false,

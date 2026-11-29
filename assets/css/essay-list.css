@@ -53,9 +53,24 @@
 .essay-count { font-size: 12px; color: var(--ink-mute, #5e7165); white-space: nowrap; }
 
 .essay-filter { margin: 0 0 16px; }
-.essay-filter.rs { max-width: 100%; overflow-x: auto; }
-.essay-filter .rs__item { height: 32px; font-size: 12px; }
-.essay-filter .rs__copy { height: 100%; font-size: 12px; }
+/* 板块标签可能很多（全部 + 各板块）。原来用 inline-grid，容器一变窄 grid 就把每列
+   压到 --rs-min，中文标签被挤成一团像重叠。改成 flex 横滑：按钮按内容宽度、不收缩，
+   超出就横向滚动，右侧渐隐提示后面还有。 */
+.essay-filter.rs {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+}
+.essay-filter.rs::-webkit-scrollbar { display: none; }
+.essay-filter.rs .rs__item { flex: 0 0 auto; height: 32px; font-size: 12px; }
 .filter-chip {
   border: 1px solid var(--line, #c7d8c8);
   background: var(--card, #fffdf8);
