@@ -37,15 +37,6 @@
     tabItems: document.querySelectorAll(".app-tab"),
     mindmap: $("mindmap"), essayMsg: $("essayMsg"), refresh: $("refreshEssays"),
     classifyHint: $("classifyHint"), classifyText: $("classifyText"), classifyBtn: $("classifyBtn"),
-    deriveOpen: $("deriveOpen"), deriveMask: $("deriveMask"), deriveClose: $("deriveClose"),
-    deriveTopic: $("deriveTopic"), deriveWords: $("deriveWords"), deriveGenre: $("deriveGenre"),
-    deriveGo: $("deriveGo"), deriveMsg: $("deriveMsg"),
-    deriveNext: $("deriveNext"), derivePrev: $("derivePrev"),
-    deriveSteps: $("deriveSteps"), deriveSummary: $("deriveSummary"),
-    deriveGenres: $("deriveGenres"),
-    deriveNoMatch: $("deriveNoMatch"), deriveNoMatchWhy: $("deriveNoMatchWhy"),
-    deriveNewBtn: $("deriveNewBtn"), deriveSkipBtn: $("deriveSkipBtn"),
-    createSmartBtn: $("createSmartBtn"),
     importType: $("importType"), importBoard: $("importBoard"),
     importTitle: $("importTitle"), importBody: $("importBody"), importCount: $("importCount"),
     importSave: $("importSave"), importMsg: $("importMsg"),
@@ -69,11 +60,7 @@
 
   var currentView = "home";
   var pending = false;
-  var pendingDerive = false;
-  var deriveStep = 1;
-  var deriveGenrePick = "记叙文";
   var pendingLanding = null;
-  var deriveFromCreate = false;
   var editingId = 0;
 
   function auth() { return window.WY_AUTH; }
@@ -722,7 +709,7 @@
         if (dashLatestId) openEssay(dashLatestId);
         else setView("create");
         break;
-      case "derive": setView("essays"); clickLater("deriveOpen"); break;
+      case "derive": location.href = "write.html?derive=1"; break;
       case "essays": setView("essays"); break;
       case "classify": setView("essays"); break;
       case "refresh": setView("essays"); clickLater("refreshEssays"); break;
@@ -956,164 +943,6 @@
       setMsg(els.essayMsg, "已移到「" + (j.label || "") + "」，之后不会再被自动归类覆盖。", "ok");
     } catch (e) {
       setMsg(els.essayMsg, "移动失败：" + ((e && e.message) || "未知错误"), "error");
-    }
-  }
-
-  function hideNoMatch() {
-    if (els.deriveNoMatch) els.deriveNoMatch.setAttribute("hidden", "");
-    if (els.deriveSkipBtn) els.deriveSkipBtn.removeAttribute("hidden");
-  }
-
-  function showNoMatch(reason) {
-    if (els.deriveNoMatchWhy) {
-      els.deriveNoMatchWhy.textContent = String(reason || "旧稿里没有能撑起这个题目的场面，硬拼反而写散了。").trim().slice(0, 160);
-    }
-    if (els.deriveNoMatch) els.deriveNoMatch.removeAttribute("hidden");
-    if (els.deriveSkipBtn) els.deriveSkipBtn.setAttribute("hidden", "");
-  }
-
-  /* 派生不下去就转正常新文流程：题目带进工作台，不让用户再敲一遍。 */
-  function goNewEssay() {
-    deriveFromCreate = false;
-    var topic = els.deriveTopic ? els.deriveTopic.value.trim() : "";
-    location.href = "write.html?new=1&topic=" + encodeURIComponent(topic);
-  }
-
-  /* 创建作文时明确不派生：跳过判断，直接进全新写作流程。 */
-  function skipDerive() {
-    deriveFromCreate = false;
-    closeDerive();
-    location.href = "write.html?new=1";
-  }
-
-  /* 创建作文入口：先登录，再进派生判断弹层。登录成功后自动续上。 */
-  function openCreateSmart() {
-    deriveFromCreate = true;
-    if (!loggedIn()) {
-      pendingDerive = true;
-      if (auth()) auth().open("login");
-      return;
-    }
-    openDerive();
-  }
-
-  /* 派生改成和创建作文一样的三步：文体 → 题目字数 → 确认。 */
-  function pickedDeriveGenre() {
-    var custom = els.deriveGenre ? els.deriveGenre.value.trim() : "";
-    return custom || deriveGenrePick || "";
-  }
-
-  function setDeriveStep(n) {
-    deriveStep = Math.max(1, Math.min(3, Number(n) || 1));
-    document.querySelectorAll("#deriveMask .derive-step").forEach(function (el) {
-      var s = parseInt(el.getAttribute("data-dscreen"), 10);
-      if (s === deriveStep) el.removeAttribute("hidden"); else el.setAttribute("hidden", "");
-    });
-    if (els.deriveSteps) {
-      els.deriveSteps.querySelectorAll("li").forEach(function (li) {
-        var s = parseInt(li.getAttribute("data-dstep"), 10);
-        if (s === deriveStep) li.classList.add("active"); else li.classList.remove("active");
-        if (s < deriveStep) li.classList.add("done"); else li.classList.remove("done");
-      });
-    }
-    if (els.derivePrev) els.derivePrev.hidden = deriveStep === 1;
-    if (els.deriveNext) els.deriveNext.hidden = deriveStep === 3;
-    if (els.deriveGo) els.deriveGo.hidden = deriveStep !== 3;
-    if (deriveStep === 3) {
-      var topic = els.deriveTopic ? els.deriveTopic.value.trim() : "";
-      var words = parseInt(els.deriveWords ? els.deriveWords.value : "700", 10) || 700;
-      if (els.deriveSummary) {
-        /* 用 DOM 文本节点拼，不用 innerHTML：题目是用户自己填的，不能当 HTML 解析 */
-        els.deriveSummary.textContent = "";
-        [["文体", pickedDeriveGenre() || "跟随旧稿"],
-         ["新题目", topic || "（未填）"],
-         ["目标字数", words + " 字"]].forEach(function (pair) {
-          var row = document.createElement("div");
-          var k = document.createElement("span"); k.textContent = pair[0];
-          var v = document.createElement("strong"); v.textContent = pair[1];
-          row.appendChild(k); row.appendChild(v);
-          els.deriveSummary.appendChild(row);
-        });
-      }
-    }
-  }
-
-  function nextDeriveStep() {
-    if (deriveStep === 1) {
-      if (els.deriveGenres) {
-        els.deriveGenres.querySelectorAll(".derive-genre").forEach(function (b) {
-          if (b.classList.contains("active")) deriveGenrePick = b.getAttribute("data-genre") || "记叙文";
-        });
-      }
-      setDeriveStep(2);
-      return;
-    }
-    if (deriveStep === 2) {
-      var topic = els.deriveTopic ? els.deriveTopic.value.trim() : "";
-      if (!topic) { setMsg(els.deriveMsg, "先写一个新题目。", "error"); return; }
-      setMsg(els.deriveMsg, "");
-      setDeriveStep(3);
-    }
-  }
-
-  function openDerive() {
-    if (!loggedIn()) { if (auth()) auth().open("login"); return; }
-    setMsg(els.deriveMsg, "");
-    hideNoMatch();
-    setDeriveStep(1);
-    if (els.deriveMask) els.deriveMask.removeAttribute("hidden");
-  }
-
-  function closeDerive() {
-    if (els.deriveMask) els.deriveMask.setAttribute("hidden", "");
-  }
-
-  async function runDerive() {
-    var topic = els.deriveTopic ? els.deriveTopic.value.trim() : "";
-    if (!topic) { setMsg(els.deriveMsg, "先写一个新题目。", "error"); return; }
-    var n = parseInt(els.deriveWords ? els.deriveWords.value : "700", 10) || 700;
-    hideNoMatch();
-    els.deriveGo.disabled = true;
-    setMsg(els.deriveMsg, "正在翻旧稿，先判断有没有真能撑起这个题目的素材…");
-    try {
-      var j = await api("/api/essays/derive", {
-        method: "POST",
-        body: {
-          topic: topic,
-          words: Math.max(300, Math.min(1600, n)),
-          genre: pickedDeriveGenre()
-        }
-      });
-      /* 挑不到素材是正常结论：不出稿、不扣分，直接给新文入口。 */
-      if (j.matched === false) {
-        showNoMatch(j.reason);
-        setMsg(els.deriveMsg, "这次没扣分，可以直接按这个题目写新文。", "ok");
-        if (auth() && auth().refreshCredits) auth().refreshCredits();
-        return;
-      }
-      setMsg(els.deriveMsg, "派生好了《" + esc(j.title || "无题") + "》。", "ok");
-      await loadEssays(true);
-      var tail = (j.note ? " " + String(j.note) : "");
-      setMsg(els.essayMsg, "《" + esc(j.title || "无题") + "》已进导图，金色虚线连着借过的 " +
-        ((j.sourceIds || []).length || 1) + " 篇素材。" + tail, "ok");
-      if (auth() && auth().refreshCredits) auth().refreshCredits();
-      /* 从「创建作文」进来：判断完直接打开派生稿接着写；
-         从「我的作文」导图进来：留在原地看新连的虚线。 */
-      if (deriveFromCreate) {
-        deriveFromCreate = false;
-        var eid = j.id;
-        window.setTimeout(function () {
-          if (eid) location.href = "write.html?essay=" + encodeURIComponent(eid);
-          else closeDerive();   // 后端没给 id 就留在原地，不跳到 ?essay=undefined
-        }, 900);
-      } else {
-        window.setTimeout(closeDerive, 1000);
-      }
-    } catch (e) {
-      hideNoMatch();
-      setMsg(els.deriveMsg, "派生失败：" + ((e && e.message) || "未知错误"), "error");
-    } finally {
-      els.deriveGo.disabled = false;
     }
   }
 
@@ -1506,40 +1335,9 @@
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
       if (els.paramsMask && !els.paramsMask.hasAttribute("hidden")) closeParams();
-      if (els.deriveMask && !els.deriveMask.hasAttribute("hidden")) closeDerive();
     }
   });
   if (els.classifyBtn) els.classifyBtn.addEventListener("click", classifyAll);
-  if (els.deriveOpen) els.deriveOpen.addEventListener("click", function () {
-    deriveFromCreate = false;
-    openDerive();
-  });
-  if (els.createSmartBtn) els.createSmartBtn.addEventListener("click", function (e) {
-    if (e) e.preventDefault();   // 保留 href 只作无 JS 降级，正常走判断流程
-    openCreateSmart();
-  });
-  if (els.deriveClose) els.deriveClose.addEventListener("click", closeDerive);
-  if (els.deriveNext) els.deriveNext.addEventListener("click", nextDeriveStep);
-  if (els.derivePrev) els.derivePrev.addEventListener("click", function () { setDeriveStep(deriveStep - 1); });
-  if (els.deriveGenres) {
-    els.deriveGenres.addEventListener("click", function (e) {
-      var b = e.target && e.target.closest ? e.target.closest(".derive-genre") : null;
-      if (!b) return;
-      els.deriveGenres.querySelectorAll(".derive-genre").forEach(function (x) { x.classList.remove("active"); });
-      b.classList.add("active");
-      deriveGenrePick = b.getAttribute("data-genre") || "记叙文";
-    });
-  }
-  if (els.deriveGo) els.deriveGo.addEventListener("click", runDerive);
-  if (els.deriveNewBtn) els.deriveNewBtn.addEventListener("click", goNewEssay);
-  if (els.deriveSkipBtn) els.deriveSkipBtn.addEventListener("click", skipDerive);
-  if (els.deriveMask) {
-    els.deriveMask.addEventListener("click", function (e) { if (e.target === els.deriveMask) closeDerive(); });
-  }
-  if (els.deriveTopic) {
-    els.deriveTopic.addEventListener("input", hideNoMatch);
-    els.deriveTopic.addEventListener("keydown", function (e) { if (e.key === "Enter") runDerive(); });
-  }
   if (els.styleSave) els.styleSave.addEventListener("click", saveStyle);
   if (els.styleScan) els.styleScan.addEventListener("click", scanStyle);
   if (els.styleAddMark) {
@@ -1602,7 +1400,6 @@
       auth().onChange(function (user) {
         syncShell();
         if (user && pending) { pending = false; location.href = "write.html"; }
-        if (user && pendingDerive) { pendingDerive = false; openDerive(); }
         if (user && pendingLanding) {
           var target = pendingLanding;
           pendingLanding = null;

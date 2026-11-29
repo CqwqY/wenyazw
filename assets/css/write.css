@@ -3732,3 +3732,14 @@ body.run-on .studio-meta { opacity: .22; transition: opacity .2s ease; }
   .wy-dialog-foot.is-split { flex-wrap: wrap; }
   .wy-dialog-cost { font-size: 11px; }
 }
+
+/* 素材派生开关（创建向导第 7 步） */
+.derive-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.derive-toggle input { width: 16px; height: 16px; accent-color: var(--brand); flex: none; }

@@ -25,7 +25,6 @@
 <link rel="stylesheet" href="assets/css/motion.css?v=20261128J">
 <link rel="stylesheet" href="assets/css/account.css?v=20261128G">
 <link rel="stylesheet" href="assets/css/terms.css?v=20261128G">
-<link rel="stylesheet" href="assets/css/derive-wizard.css?v=20261128G">
 <link rel="stylesheet" href="assets/css/rubber-segment.css?v=20261128J">
 <link rel="stylesheet" href="assets/css/nav-segment.css?v=20261128K">
 <link rel="stylesheet" href="assets/css/essay-list.css?v=20261129A">
@@ -347,7 +346,7 @@
         <span class="essay-count" id="essayCount"></span>
       </div>
       <div class="map-toolbar">
-        <button class="btn btn-primary" id="deriveOpen" type="button">给个题目，派生一篇</button>
+        <a class="btn btn-primary" id="deriveOpen" href="write.html?derive=1">给个题目，派生一篇</a>
         <span class="map-toolbar-note">AI 会从你写过的作文里挑最贴题的素材重新成篇，借过哪几篇会在图上连起来。</span>
       </div>
       <div class="map-classify-hint" id="classifyHint" hidden>
@@ -772,66 +771,6 @@
   </div>
 </div>
 
-<!-- 素材派生：给新题目，从自己的旧作文里借素材 -->
-<div class="modal-mask" id="deriveMask" hidden>
-  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="deriveTitle">
-    <div class="modal-head">
-      <h2 id="deriveTitle">素材派生</h2>
-      <button class="modal-close" id="deriveClose" type="button" aria-label="关闭">×</button>
-    </div>
-    <ol class="derive-steps" id="deriveSteps">
-      <li class="active" data-dstep="1"><span class="dot">1</span>文体</li>
-      <li data-dstep="2"><span class="dot">2</span>题目与字数</li>
-      <li data-dstep="3"><span class="dot">3</span>确认派生</li>
-    </ol>
-    <div class="derive-step" data-dscreen="1">
-      <div class="derive-step-head"><span class="derive-step-no">1</span><h3>选文体</h3></div>
-      <p class="derive-step-tip">派生稿按这个文体搭骨架。选错文体，AI 会按错的写法套旧素材。</p>
-      <div class="derive-genres" id="deriveGenres">
-        <button type="button" class="derive-genre active" data-genre="记叙文">记叙文</button>
-        <button type="button" class="derive-genre" data-genre="议论文">议论文</button>
-        <button type="button" class="derive-genre" data-genre="散文">散文</button>
-        <button type="button" class="derive-genre" data-genre="说明文">说明文</button>
-      </div>
-      <div class="field derive-custom-genre">
-        <label for="deriveGenre">或自己填 <span class="opt">（可不填，填了以这个为准）</span></label>
-        <input class="input" id="deriveGenre" type="text" maxlength="20" placeholder="例：记叙文">
-      </div>
-    </div>
-    <div class="derive-step" data-dscreen="2" hidden>
-      <div class="derive-step-head"><span class="derive-step-no">2</span><h3>新题目与字数</h3></div>
-      <p class="derive-step-tip">AI 先翻你写过的稿子，判断有没有真能撑起这个题目的素材：只借最贴的一两篇，挑不到就不硬拼，直接告诉你另写新文。</p>
-      <div class="derive-form">
-        <div class="field">
-          <label for="deriveTopic">新题目</label>
-          <input class="input" id="deriveTopic" type="text" maxlength="120" placeholder="例：旧物里的光">
-        </div>
-        <div class="field">
-          <label for="deriveWords">目标字数</label>
-          <input class="input" id="deriveWords" type="number" min="300" max="1600" step="50" value="700">
-        </div>
-      </div>
-    </div>
-    <div class="derive-step" data-dscreen="3" hidden>
-      <div class="derive-step-head"><span class="derive-step-no">3</span><h3>确认派生</h3></div>
-      <div class="derive-summary" id="deriveSummary"></div>
-      <p class="derive-cost">派生按实际用量扣积分、最低 0.1 分起；一次调用只记一条净扣。没挑到合适素材、或模型没跑通，都会原路退回且不留账单。</p>
-    </div>
-    <div class="auth-msg" id="deriveMsg"></div>
-    <div class="derive-no-match" id="deriveNoMatch" hidden>
-      <p class="dn-title">作文素材暂无符合，要作新文</p>
-      <p class="dn-reason" id="deriveNoMatchWhy"></p>
-      <button class="btn btn-primary" id="deriveNewBtn" type="button">按这个题目写新文</button>
-    </div>
-    <div class="modal-actions derive-actions">
-      <button class="btn-outline" id="deriveSkipBtn" type="button">直接写新文，不派生</button>
-      <button class="btn-outline" id="derivePrev" type="button" hidden>上一步</button>
-      <button class="btn btn-primary" id="deriveNext" type="button">下一步</button>
-      <button class="btn btn-primary" id="deriveGo" type="button" hidden>判断并派生</button>
-    </div>
-  </div>
-</div>
-
 <!-- 登录 / 注册弹窗（auth.js 依赖这些 id） -->
 <div class="modal-mask" id="authMask" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
@@ -923,7 +862,7 @@
 <script src="assets/js/mindmap.js?v=20261116A"></script>
 <script src="assets/js/quotes-store.js?v=20261116A"></script>
 <script src="assets/js/memory.js?v=20261122C"></script>
-<script src="assets/js/home.js?v=20261129C"></script>
+<script src="assets/js/home.js?v=20261129D"></script>
 <script src="assets/js/rubber-segment.js?v=20261128K"></script>
 <script src="assets/js/nav-segment.js?v=20261128J"></script>
 <script src="assets/js/essay-list.js?v=20261129B"></script>

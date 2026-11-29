@@ -120,9 +120,9 @@
     drawerTabs: $("drawerTabs"), drawerClose: $("drawerClose"),
     drawerPanes: {
       critic: $("drawerPaneCritic"), notes: $("drawerPaneNotes"),
-      flow: $("drawerPaneFlow"), score: $("drawerPaneScore"), history: $("drawerPaneHistory")
+      score: $("drawerPaneScore"), history: $("drawerPaneHistory")
     },
-    drawerDotCritic: $("drawerDotCritic"), drawerDotFlow: $("drawerDotFlow"), drawerDotHistory: $("drawerDotHistory"),
+    drawerDotCritic: $("drawerDotCritic"), drawerDotHistory: $("drawerDotHistory"),
     drawerPaneHistory: $("drawerPaneHistory"),
     historyList: $("historyList"), historyEmpty: $("historyEmpty"), historyIntro: $("historyIntro"),
 
@@ -132,19 +132,10 @@
     outlinePoints: $("outlinePoints"), outlineEmpty: $("outlineEmpty"),
     outlineAddBtn: $("outlineAddBtn"), outlineAiBtn: $("outlineAiBtn"),
     outlineRetryBtn: $("outlineRetryBtn"),
-    flowAuto: $("flowAuto"), flowRounds: $("flowRounds"), flowCostHint: $("flowCostHint"),
-    scoreBtn: $("scoreBtn"), flowDock: $("flowDock"), flowStat: $("flowStat"),
-    flowSteps: $("flowSteps"), flowStopBtn: $("flowStopBtn"), flowPhases: $("flowPhases"),
-    flowRoundsDrawer: $("flowRoundsDrawer"), flowCostDrawer: $("flowCostDrawer"),
-    flowRerunBtn: $("flowRerunBtn"), flowSetupNote: $("flowSetupNote"),
-    flowEmpty: $("flowEmpty"),
+    deriveMode: $("deriveMode"),
+    scoreBtn: $("scoreBtn"),
     writeEssayBtn: $("writeEssayBtn")
   };
-
-  /* 流程作文状态 */
-  var flowActive = false;
-  var flowAbort = false;
-  var flowRounds = 2;                // 轮次单一真值：向导和抽屉共用，运行中改即时生效
 
   /* 两评讨论状态：甲（主评）与乙（复核）逐轮谈，谈完的定稿里只有"坐实"的条目能交给重写 */
   var DEBATE_STORE = "wy.debate.v1";
@@ -306,7 +297,7 @@
   }
 
   /* ---------------- 写作会话持久化 ----------------
-     聊天上下文、AI 评改结果、旁批批注、锁定句、正文大纲、学段地区类别、流程步骤
+     聊天上下文、AI 评改结果、旁批批注、锁定句、正文大纲、学段地区类别
      全部按「这篇作文」存在本机，刷新或下次从控制台打开还能接着看。
      登录过就按 essayId 存，没登录按本机 compositionId 存，换一篇互不串。 */
 
@@ -377,15 +368,6 @@
     return msgs.map(function (m) { return m.slice(0, 180); }).join("\n");
   }
 
-  function flowSnapshot() {
-    var out = [];
-    if (!els.flowSteps) return out;
-    Array.prototype.forEach.call(els.flowSteps.children, function (n) {
-      out.push({ text: n.textContent || "", cls: n.className || "" });
-    });
-    return out;
-  }
-
   function sessionData() {
     return {
       ts: Date.now(),
@@ -397,7 +379,6 @@
       category: categoryStore(),
       province: (activeProvinces.length ? activeProvinces : selectedProvinces).join("、"),
       chat: chatSnapshot(),
-      flow: flowSnapshot(),
       critic: {
         items: criticItems,
         scores: criticScores,
@@ -493,17 +474,6 @@
     els.contextList.appendChild(b);
   }
 
-  function paintFlow(list) {
-    if (!els.flowSteps || !list || !list.length || els.flowSteps.children.length) return;
-    list.forEach(function (s) {
-      if (!s || !s.text) return;
-      var n = document.createElement("div");
-      n.className = s.cls || "flow-step";
-      n.textContent = s.text;
-      els.flowSteps.appendChild(n);
-    });
-  }
-
   /* 把存下来的会话铺回界面。正文/大纲只在当前为空时补，避免覆盖云端更新的稿子。 */
   function restoreSession(d) {
     if (!d) return false;
@@ -563,7 +533,6 @@
       }
     }
     if (Array.isArray(d.chat) && d.chat.length) paintChat(d.chat);
-    if (Array.isArray(d.flow) && d.flow.length) paintFlow(d.flow);
     if (d.mode) setChatMode(d.mode);
 
     if (criticItems.length || criticScores.length) {
@@ -630,7 +599,6 @@
       lockedTexts = d.locks;
       saveLocked();
     }
-    if (Array.isArray(d.flow) && d.flow.length) paintFlow(d.flow);
     if (d.mode) setChatMode(d.mode);
     return true;
   }
@@ -2024,33 +1992,30 @@
   buildStageCards();
 
   /* ---------------- 右侧工作窗（贴边悬浮卡片） ----------------
-     评卷、流程进度、评分标准表格全部收进这里。零嵌入：position fixed、
+     评卷、评分标准表格全部收进这里。零嵌入：position fixed、
      不插进 .doc-body、不铺满视口、不加遮罩、不改 body 宽度或滚动，
      稿纸的高度、格线宽度、字格数始终不变；稿纸在抽屉打开时照样能点能选字。
      关闭只走拉手 / 头部「收起」/ Esc，不做「点外部关闭」，避免跟自绘选字打架。 */
   function drawerTabName(name) {
-    return name === "flow" || name === "score" || name === "notes" || name === "history" ? name : "critic";
+    return name === "score" || name === "notes" || name === "history" ? name : "critic";
   }
 
   function syncDrawerDots() {
     var criticNew = !!(criticItems.length || criticScores.length);
-    var flowNew = !!(els.flowSteps && els.flowSteps.children.length);
     var notesNew = pendingMarks().length + criticItems.filter(function (x) {
       return !x.agreed && x.verdict === "坏";
     }).length;
     if (els.drawerDotCritic) els.drawerDotCritic.hidden = !criticNew || (drawerOpen && drawerTab === "critic");
     if (els.drawerDotNotes) els.drawerDotNotes.hidden = !notesNew || (drawerOpen && drawerTab === "notes");
-    if (els.drawerDotFlow) els.drawerDotFlow.hidden = !flowNew || (drawerOpen && drawerTab === "flow") || flowActive;
     if (els.drawerDotHistory) els.drawerDotHistory.hidden = !(versions.length > 0) || (drawerOpen && drawerTab === "history");
-    // 拉手角标：有待处理的朱红批注、流程进行中，或没看过的评改结果
+    // 拉手角标：有待处理的朱红批注或没看过的评改结果
     var n = pendingMarks().length;
-    var tip = flowActive ? "流程进行中" : "";
     if (els.drawerBadge) {
-      var show = !drawerOpen && (n > 0 || (criticNew && drawerTab !== "critic") || flowActive);
+      var show = !drawerOpen && (n > 0 || (criticNew && drawerTab !== "critic"));
       els.drawerBadge.hidden = !show;
       if (show) {
-        els.drawerBadge.textContent = flowActive ? "…" : (n ? String(n) : "·");
-        els.drawerBadge.title = tip || (n ? n + " 处批注待处理" : "有新的评改结果");
+        els.drawerBadge.textContent = n ? String(n) : "·";
+        els.drawerBadge.title = n ? n + " 处批注待处理" : "有新的评改结果";
       }
     }
   }
@@ -2107,13 +2072,6 @@
     var has = !!force || !!(criticItems.length || criticScores.length);
     if (els.criticDock) els.criticDock.hidden = !has;
     if (els.criticEmpty) els.criticEmpty.hidden = has;
-    syncDrawerDots();
-  }
-
-  function syncFlowDock(force) {
-    var has = !!force || !!(els.flowSteps && els.flowSteps.children.length) || flowActive;
-    if (els.flowDock) els.flowDock.hidden = !has;
-    if (els.flowEmpty) els.flowEmpty.hidden = has;
     syncDrawerDots();
   }
 
@@ -5193,17 +5151,83 @@
     return false;
   }
 
+  /* 素材派生：和创建作文共用向导，但走站内后端选材 + 成稿。
+     结果直接落进工作台，后续评改、改稿、保存全部复用原有管线。 */
+  async function runDeriveStart() {
+    if (!confirm("素材派生：AI 先从旧稿里挑最贴题的素材，再写成新稿。约 2 次 AI 调用，按实际用量扣积分、最低 0.1 分起；挑不到素材不扣分。继续？")) return;
+    setWizardStatus("正在翻旧稿、选材并派生…");
+    var runOwned = runOwn("素材派生 · 准备");
+    try {
+      var res = await fetch(API_BASE + "/api/essays/derive", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + authToken() },
+        body: JSON.stringify({
+          topic: activeTopic,
+          words: Math.max(300, Math.min(1600, parseInt(wordCount, 10) || 700)),
+          genre: activeGenre
+        })
+      });
+      var j = await res.json().catch(function () { return {}; });
+      if (j && j.credits != null && window.WY_AUTH && window.WY_AUTH.refreshCredits) window.WY_AUTH.refreshCredits();
+      if (!res.ok || !j.ok) {
+        var err = (j && j.error) || ("派生失败（" + res.status + "）");
+        if (j && j.error === "terms_required") err = "请先同意使用约定，再派生作文。";
+        setWizardStatus(err, "error");
+        return;
+      }
+      if (j.matched === false) {
+        setWizardStatus("作文素材暂无符合：" + (j.reason || "旧稿里没有能撑起这个题目的素材") +
+          "。这次没扣分，关掉「素材派生」就能按这个题目写新文。", "ok");
+        return;
+      }
+      if (!j.id || !j.body) { setWizardStatus("派生没拿到正文，请重试。", "error"); return; }
+
+      currentEssayId = j.id;
+      docTitle = String(j.title || activeTopic || "作文");
+      docBody = String(j.body || "");
+      currentComposition = (docTitle ? docTitle + "\n\n" : "") + docBody;
+      annotations = []; annotSeq = 0; annotPanelEl = null;
+      prevAcceptedTexts = [];
+      criticItems = []; criticScores = [];
+      outline = { title: docTitle, thesis: "", points: [], note: "" };
+      stage = "draft";
+      resetComposition();
+      loadVersions();
+      adoptVersionsForEssay(j.id);
+      updateDiffBtn();
+      if (els.historyList) renderHistoryList();
+      renderScoreTables();
+      setScoreOpen(false);
+      syncAnnotTools();
+
+      setWizardStatus("");
+      els.wizard.setAttribute("hidden", "");
+      els.studio.removeAttribute("hidden");
+      document.body.classList.add("studio-mode");
+      switchPane("paper");
+      renderAnnotated();
+      updateWriteBtn();
+      renderStudioMeta();
+      setDocHint("已从旧稿派生，接着在这里改。");
+      setPaperHint("");
+
+      addUserBubble("《" + activeTopic + "》· 素材派生", "你");
+      var reply = addAssistantBubble("派生稿");
+      reply.textContent = "借了 " + ((j.sourceIds || []).length || 1) + " 篇旧稿写成《" + docTitle + "》。" +
+        (j.note ? " " + j.note : "");
+      assistantReplyEl = null;
+      scheduleSessionSave();
+    } catch (e) {
+      setWizardStatus("派生失败：" + ((e && e.message) || "网络异常"), "error");
+    } finally {
+      runRelease(runOwned);
+    }
+  }
+
   /* ---------------- 入口 1：开始生成（先写大纲） ---------------- */
 
   async function startWriting() {
     if (!loginReady()) { requireLoginForStart(); return; }
-    if (flowActive) { setWizardStatus("流程作文正在进行中，先停下来再重开。", "error"); return; }
-    var flowFromWizard = !!(els.flowAuto && els.flowAuto.checked);
-    if (flowFromWizard && !confirm(
-      "流程作文：先拟大纲、写正文，再最多 " + flowRoundLimit() +
-      " 轮「评分 → 只改硬伤 → 复评」，约 " + (flowBudget(false) + 1) +
-      " 次 AI 调用，按实际用量扣积分、每次最低 0.1 分起。\n分数不升会回退到最好的一版；中途可停止。继续？"
-    )) return;
     if (!selectedCat) { setWizardStatus("请先选择作文类别（命题/半命题/自拟）。", "error"); return; }
     if (!els.topic.value.trim()) {
       setWizardStatus(selectedCat === "自拟" ? "请先写一段题材或范围。" : "请先写下作文题目。", "error");
@@ -5218,6 +5242,9 @@
     activeTopic = els.topic.value.trim();
     activeProvinces = selectedProvinces.slice();
     activeStage = selectedStage;
+
+    // 素材派生走站内后端（选材 + 成稿），不依赖用户自填接口
+    if (els.deriveMode && els.deriveMode.checked) { await runDeriveStart(); return; }
 
     var c = currentConfig();
     if (!c.base || !c.key || !c.model) {
@@ -5297,10 +5324,6 @@
         setDocHint(e.message || "大纲解析失败");
         renderOutline();
       }
-    }
-    // 流程作文：大纲已就绪，直接接着写正文 → 评分 → 改 → 复评（预算已在开跑前确认过）
-    if (flowFromWizard && outline.points.some(function (p) { return trim(p.text); })) {
-      runFlow({ confirmed: true });
     }
   }
 
@@ -5884,8 +5907,7 @@
       return;
     }
     syncCriticDock();
-    // 出结果时自动拉出；流程进行中留在「流程作文」页，别抢当前 tab
-    if (!flowActive) setDrawer(true, "critic", true);
+    setDrawer(true, "critic", true);
     var bad = criticItems.filter(function (x) { return x.verdict === "坏"; }).length;
     var softCnt = criticItems.filter(function (x) { return x.soft; }).length;
     var aiCnt = criticItems.filter(function (x) { return x.ai; }).length;
@@ -6727,238 +6749,6 @@
     await scoreOnce({});
   }
 
-  /* ---------------- 流程作文：写 → 评 → 只改硬伤 → 复评 ----------------
-     护栏：轮数上限 / 分数不升回滚 / 只认硬伤 / 锁句不动 / 随时停止 / 开跑前报积分预算。
-     不做无脑循环：AI 改坏的情况由「保留最高分版本」兜住。 */
-  function flowRoundLimit() {
-    return Math.max(1, Math.min(5, flowRounds));
-  }
-
-  // 向导与抽屉里的轮次下拉共用同一个值；运行中改，下一步循环就按新上限判断
-  function setFlowRounds(n, from) {
-    var v = parseInt(n, 10);
-    if (isNaN(v)) v = 2;
-    v = Math.max(1, Math.min(5, v));
-    var changed = v !== flowRounds;
-    flowRounds = v;
-    if (from !== "wizard" && els.flowRounds) els.flowRounds.value = String(v);
-    if (from !== "drawer" && els.flowRoundsDrawer) els.flowRoundsDrawer.value = String(v);
-    syncFlowCost();
-    if (changed && flowActive) {
-      flowStep("轮次上限改为 " + v + " 轮（下一步生效）", "warn");
-      flowSetStat("轮次上限改为 " + v + " 轮 · 下一步按新上限判断");
-    }
-    return v;
-  }
-
-  // 预算：每轮 = 1 次评分 + 1 次批改，最后再 1 次复评；没稿子还要 1 次写作
-  function flowBudget(hasDraft) {
-    return (hasDraft ? 0 : 1) + flowRoundLimit() * 2 + 1;
-  }
-
-  function syncFlowCost() {
-    var txt = "约 " + flowBudget(true) + " 次 AI 调用（按实际用量计费，最低 0.1 分起）";
-    if (els.flowCostHint) {
-      els.flowCostHint.textContent = txt +
-        (els.flowAuto && els.flowAuto.checked ? "；从向导启动另含大纲、正文各 1 次" : "");
-    }
-    if (els.flowCostDrawer) els.flowCostDrawer.textContent = txt;
-    if (els.flowSetupNote) {
-      els.flowSetupNote.textContent = flowActive
-        ? "运行中可随时改，调大继续跑、调小下一步收住。"
-        : (docBody.trim() ? "已有正文：从评分开始，不会重写整篇。" : "还没有正文：会先写一篇再迭代。");
-    }
-  }
-
-  function flowSetStat(text) {
-    if (els.flowStat) els.flowStat.textContent = text;
-    setDocHint(text);
-  }
-
-  var FLOW_PHASE_ORDER = ["draft", "score", "revise", "review", "done"];
-
-  // 阶段进度条：把当前进行到的阶段点亮，之前的全标完成
-  function flowPhase(key) {
-    if (!els.flowPhases) return;
-    var idx = FLOW_PHASE_ORDER.indexOf(key);
-    if (idx < 0) return;
-    Array.prototype.forEach.call(els.flowPhases.children, function (li, i) {
-      li.classList.remove("active", "passed");
-      if (i < idx) li.classList.add("passed");
-      else if (i === idx) li.classList.add("active");
-    });
-  }
-
-  function flowStep(text, kind) {
-    if (!els.flowSteps) return;
-    var d = document.createElement("div");
-    d.className = "flow-step" + (kind ? " " + kind : "");
-    d.textContent = text;
-    els.flowSteps.appendChild(d);
-    els.flowSteps.scrollTop = els.flowSteps.scrollHeight;
-    scheduleSessionSave();
-    if (els.flowEmpty) els.flowEmpty.hidden = true;
-    if (els.flowDock) els.flowDock.hidden = false;
-    syncDrawerDots();
-  }
-
-  function flowScoreLabel(scores) {
-    return (scores || []).map(function (s) {
-      return s.province + " " + s.total + "/" + s.full + (s.band ? "（" + s.band + "）" : "");
-    }).join(" · ") || "没拿到分数";
-  }
-
-  // 多份标准时按满分折算成百分比再取平均，避免 50 分制被 60 分制压过去
-  function flowPct(scores) {
-    var arr = (scores || []).filter(function (s) { return s.full > 0; });
-    if (!arr.length) return 0;
-    var sum = 0;
-    arr.forEach(function (s) { sum += s.total / s.full * 100; });
-    return sum / arr.length;
-  }
-
-  function flowRestore(snap) {
-    docTitle = snap.title;
-    docBody = snap.body;
-    currentComposition = (docTitle ? docTitle + "\n\n" : "") + docBody;
-    annotations = [];
-    criticItems = [];
-    criticScores = [];
-    renderAnnotated();
-    syncAnnotTools();
-  }
-
-  async function flowScoreOnce(tag) {
-    flowSetStat(tag + "：正在按评分标准打分…");
-    var raw = await fetchAnnotation("criticA", criticVars());
-    var obj = parseCriticJSON(raw);
-    criticItems = obj.items.filter(function (it) { return !isLocked(it.sentence); });
-    criticScores = obj.scores || [];
-    renderCritic();
-    switchPane("paper");
-    var label = flowScoreLabel(criticScores);
-    flowStep(tag + " · " + label);
-    return { pct: flowPct(criticScores), label: label };
-  }
-
-  // 只把「说清具体毛病」的硬伤交给整篇重写；软条目、锁住的句子一律不动
-  async function flowReviseOnce() {
-    var hards = criticItems.filter(function (it) {
-      return it.verdict === "坏" && it.hard && !it.soft && !isLocked(it.sentence);
-    }).slice(0, 6);
-    if (!hards.length) {
-      flowStep("这轮没有可定位的硬伤，流程结束");
-      return false;
-    }
-    criticItems.forEach(function (it) { it.agreed = hards.indexOf(it) >= 0 ? "yes" : ""; });
-    renderCritic();
-    flowSetStat("正在按 " + hards.length + " 条硬伤重写整篇…");
-    var ok = await rewriteEssay(criticReqText("小改", {}), { silentBubble: true, small: false });   // 流程里只照坐实条目改，不跟着上次的大改幅度走
-    if (flowAbort) return false;
-    if (!ok) {
-      flowStep("这轮没拿到合格新稿，已恢复改前版本", "warn");
-      return false;
-    }
-    flowStep("已按 " + hards.length + " 条硬伤重写整篇");
-    return true;
-  }
-
-  function stopFlow() {
-    if (!flowActive) return;
-    flowAbort = true;
-    if (controller) controller.abort();
-    flowStep("已请求停止，当前步骤跑完就收住", "warn");
-  }
-
-  async function runFlow(opts) {
-    opts = opts || {};
-    if (flowActive) { setPaperHint("流程作文正在进行中。"); return; }
-    if (!loginReady()) { requireLoginInline(); return; }
-    if (!docBody.trim() && !outline.points.some(function (p) { return trim(p.text); })) {
-      setPaperHint("还没有大纲和正文，先点「开始生成」。"); return;
-    }
-    var budget = flowBudget(!!docBody.trim());
-    if (!opts.confirmed && !confirm(
-      "流程作文：最多 " + flowRoundLimit() + " 轮「评分 → 按硬伤重写整篇 → 复评」，约 " + budget +
-      " 次 AI 调用，按实际用量扣积分、每次最低 0.1 分起。\n每轮会从头重写一版完整新稿，轮次在右侧工作窗里可以随时改；分数不升会自动回退到最好的一版；中途可随时停止。继续？"
-    )) return;
-
-    flowActive = true;
-    flowAbort = false;
-    if (els.flowSteps) els.flowSteps.innerHTML = "";
-    if (els.flowRerunBtn) els.flowRerunBtn.disabled = true;
-    if (els.flowStopBtn) els.flowStopBtn.disabled = false;
-    setDrawer(true, "flow");         // 流程一开始就拉出抽屉，全程进度可见
-    syncFlowDock(true);
-    if (isMobile()) setMView("paper");
-    syncFlowCost();
-
-    var best = null;
-    var finalLabel = "";
-    var runOwnedFlow = runOwn("流程作文 · 准备");
-    try {
-      if (!docBody.trim()) {
-        flowPhase("draft");
-        flowStep("写正文");
-        await generateEssay();
-        if (flowAbort) { flowStep("已停止，保留当前稿纸", "warn"); return; }
-        if (!docBody.trim()) throw new Error("正文没生成出来，流程停下。");
-      }
-      flowPhase("score");
-      flowStep("开始 · 当前 " + flowRoundLimit() + " 轮上限");
-      var first = await flowScoreOnce("初评");
-      best = { title: docTitle, body: docBody, pct: first.pct, label: first.label };
-      finalLabel = first.label;
-
-      // 循环条件每轮重新读：抽屉里改了轮次，下一步立刻按新上限继续或收住
-      for (var r = 1; r <= flowRoundLimit() && !flowAbort; r++) {
-        flowSetStat("第 " + r + " 轮 / 上限 " + flowRoundLimit() + " 轮（可改）");
-        flowPhase("revise");
-        var revised = await flowReviseOnce();
-        if (!revised || flowAbort) break;
-        flowPhase("review");
-        var after = await flowScoreOnce("第 " + r + " 轮复评");
-        finalLabel = after.label;
-        if (after.pct > best.pct) {
-          best = { title: docTitle, body: docBody, pct: after.pct, label: after.label };
-          flowStep("分数上升，保留这一版", "done");
-        } else {
-          flowRestore(best);
-          finalLabel = best.label;
-          flowStep("分数没涨，回退到最高分版本", "warn");
-          break;
-        }
-        if (after.pct >= 90) { flowStep("已进入高档区间，提前收住", "done"); break; }
-      }
-      // 正常路径上当前稿纸就是最高分版本，只有回退过才需要再恢复；避免清掉最终评分卡片
-      if (docBody !== best.body) flowRestore(best);
-      saveEssayToCloud();
-      scheduleEssaySave();
-      if (flowAbort) {
-        flowStep("已停止流程 · 保留当前最高分版本", "warn");
-        flowSetStat("已停止 · " + finalLabel);
-      } else {
-        flowPhase("done");
-        flowStep("完成 · 初评 " + first.label + " → 终稿 " + finalLabel, "done");
-        flowSetStat("流程结束 · 终稿 " + finalLabel);
-      }
-    } catch (e) {
-      if (best) flowRestore(best);
-      var msg = (e && e.message) || "未知错误";
-      flowStep("流程中断：" + msg + (best ? "，已保留最高分版本" : ""), "warn");
-      flowSetStat("流程中断 · " + msg);
-    } finally {
-      flowActive = false;
-      flowAbort = false;
-      if (els.flowRerunBtn) els.flowRerunBtn.disabled = false;
-      if (els.flowStopBtn) els.flowStopBtn.disabled = true;
-      syncFlowCost();
-      syncFlowDock();
-      renderAnnotated();
-      runRelease(runOwnedFlow);
-    }
-  }
-
   /* ---------------- 输出操作 ---------------- */
 
   function compositionText() {
@@ -7505,15 +7295,6 @@
     if (isMobile()) setMView("paper");
     runScore();
   });
-  on(els.flowRerunBtn, "click", function () {
-    if (isMobile()) setMView("paper");
-    runFlow();
-  });
-  on(els.flowStopBtn, "click", stopFlow);
-  on(els.flowRounds, "change", function () { setFlowRounds(els.flowRounds.value, "wizard"); });
-  on(els.flowRoundsDrawer, "change", function () { setFlowRounds(els.flowRoundsDrawer.value, "drawer"); });
-  on(els.flowAuto, "change", syncFlowCost);
-  setFlowRounds(els.flowRounds ? els.flowRounds.value : 2, "wizard");
   on(els.debateRounds, "change", function () { setDebateRounds(els.debateRounds.value); });
   on(els.debateRounds, "blur", function () { setDebateRounds(els.debateRounds.value); });
   on(els.debateAutoApply, "change", function () { setDebateAuto(els.debateAutoApply.checked); });
@@ -8153,23 +7934,26 @@
   /* 从主页派生「作文素材暂无符合」转来：带上题目开一份全新的稿。
      new=1 时清掉本机现场和版本账本，也不恢复上次那篇作文，否则会直接跳回旧稿里。 */
   function applyTopicParam() {
-    var q, topic = "", fresh = false;
+    var q, topic = "", fresh = false, derive = false;
     try {
       q = new URLSearchParams(location.search || "");
       topic = String(q.get("topic") || "").trim().slice(0, 120);
-      fresh = q.get("new") === "1";
+      derive = q.get("derive") === "1";
+      fresh = q.get("new") === "1" || derive;
     } catch (e) { return false; }
-    /* 只有从「写新文」按钮来的 new=1 才生效。单独带 ?topic= 时不预填、
-       也不碰现场，否则会出现「题目填好了、界面却跳回旧稿」的半吊子状态。 */
+    /* 只有明确的新文/派生入口才清现场。单独带 ?topic= 不预填，
+       否则会出现「题目填好了、界面却跳回旧稿」的半吊子状态。 */
     if (!fresh) return false;
     currentEssayId = null;   // 先复位，sessionKey / versionKey 才会落回本机这一篇
     try { localStorage.removeItem(sessionKey()); } catch (e) { /* ignore */ }
     resetVersions();
     updateDiffBtn();
+    if (derive && els.deriveMode) els.deriveMode.checked = true;
     if (topic && els.topic) {
       els.topic.value = topic;
       els.topic.dispatchEvent(new Event("input", { bubbles: true }));
-      setWizardStatus("已带入题目《" + topic + "》· 选好类别和文体就能开写。", "ok");
+      setWizardStatus("已带入题目《" + topic + "》· " +
+        (derive ? "素材派生已开启，选好类别和文体就能开写。" : "选好类别和文体就能开写。"), "ok");
     }
     try { if (history.replaceState) history.replaceState(null, "", location.pathname); } catch (e) { /* ignore */ }
     return true;   // 新文流程：题目已带入，不接旧现场

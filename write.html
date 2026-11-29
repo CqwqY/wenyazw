@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/lxgw-wenkai-webfont/1.6.0/lxgwwenkai-regular.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/lxgw-wenkai-webfont/1.6.0/lxgwwenkai-bold.css">
 <link rel="stylesheet" href="assets/css/style.css?v=20261116O">
-<link rel="stylesheet" href="assets/css/write.css?v=20261116AH">
+<link rel="stylesheet" href="assets/css/write.css?v=20261129A">
 <link rel="stylesheet" href="assets/css/mobile.css?v=20261116S">
 <link rel="stylesheet" href="assets/css/theme.css?v=20261116Q">
 <link rel="stylesheet" href="assets/css/motion.css?v=20261128I">
@@ -211,22 +211,11 @@
         <p class="wstep-tip" id="scoringTip">可同时选几个地方的评分标准，完整表格会注入提示词，生成界面顶部也能展开查看。</p>
       </div>
 
-      <!-- 流程作文（自动迭代） -->
+      <!-- 素材派生（可选）：与创建作文共用向导，借旧稿素材直接成稿 -->
       <div class="wstep" data-screen="7">
-        <div class="wstep-head"><span class="wstep-no">7</span><h2>流程作文</h2><span class="wstep-opt">自动写→评→改→评</span></div>
-        <label class="flow-toggle"><input type="checkbox" id="flowAuto"> 开启：大纲拟好后自动写正文、评分、只改硬伤、再评分</label>
-        <div class="flow-row">
-          <label for="flowRounds">最多改稿轮数</label>
-          <select class="input flow-rounds" id="flowRounds">
-            <option value="1">1 轮</option>
-            <option value="2" selected>2 轮</option>
-            <option value="3">3 轮</option>
-            <option value="4">4 轮</option>
-            <option value="5">5 轮</option>
-          </select>
-          <span class="flow-cost" id="flowCostHint"></span>
-        </div>
-        <p class="wstep-tip">每轮按「评分里说清具体毛病的句子」从头重写一版完整新稿；复评分数不升会自动回退到最好的一版。中途可随时停止。</p>
+        <div class="wstep-head"><span class="wstep-no">7</span><h2>素材派生</h2><span class="wstep-opt">可选 · 从旧稿借素材</span></div>
+        <label class="derive-toggle"><input type="checkbox" id="deriveMode"> 开启：AI 先翻旧稿，挑最贴题的素材写成新稿</label>
+        <p class="wstep-tip">派生按实际用量扣积分、最低 0.1 分起；挑不到合适素材会原路退回、不扣分。关掉就是普通新文流程。</p>
       </div>
 
       <div class="wizard-actions">
@@ -431,7 +420,6 @@
         <div class="drawer-tabs" id="drawerTabs">
           <button class="drawer-tab active" data-drawer="critic" type="button">AI 讨论<i class="drawer-dot" id="drawerDotCritic" hidden></i></button>
           <button class="drawer-tab" data-drawer="notes" type="button">旁批<i class="drawer-dot" id="drawerDotNotes" hidden></i></button>
-          <button class="drawer-tab" data-drawer="flow" type="button">流程作文<i class="drawer-dot" id="drawerDotFlow" hidden></i></button>
           <button class="drawer-tab" data-drawer="score" type="button">评分标准</button>
           <button class="drawer-tab" data-drawer="history" type="button">历史版本<i class="drawer-dot" id="drawerDotHistory" hidden></i></button>
         </div>
@@ -471,44 +459,6 @@
           <p class="drawer-notes-tip" id="drawerNotesTip">逐句评语在这里。点卡片可跳到稿纸里的原句；认可后可让 AI 按这些重写整篇。</p>
           <div class="drawer-note-list" id="drawerNoteList"></div>
           <p class="drawer-empty" id="drawerNoteEmpty">还没有旁批。发起一次讨论后，逐句评语会出现在这里；提修改要求会直接从头重写整篇。</p>
-        </section>
-
-        <!-- 流程作文：轮次随时可改（运行中改也生效），进度与停止都在这里 -->
-        <section class="drawer-pane" id="drawerPaneFlow" hidden>
-          <div class="flow-setup">
-            <div class="flow-row">
-              <label for="flowRoundsDrawer">循环轮次上限</label>
-              <select class="input flow-rounds" id="flowRoundsDrawer">
-                <option value="1">1 轮</option>
-                <option value="2" selected>2 轮</option>
-                <option value="3">3 轮</option>
-                <option value="4">4 轮</option>
-                <option value="5">5 轮</option>
-              </select>
-              <span class="flow-cost" id="flowCostDrawer"></span>
-            </div>
-            <p class="flow-setup-tip">运行中也能改：调大继续跑，调小下一步就收住。分数不升会自动回退到最高分版本。</p>
-            <div class="flow-setup-acts">
-              <button class="btn btn-primary" id="flowRerunBtn" type="button">按当前轮次重跑</button>
-              <span class="flow-setup-note" id="flowSetupNote">有正文时从评分开始，每轮按硬伤重写整篇。</span>
-            </div>
-          </div>
-          <div class="flow-dock" id="flowDock" hidden>
-            <div class="flow-dock-head">
-              <span class="flow-dock-title">流程进度</span>
-              <span class="flow-stat" id="flowStat">准备中…</span>
-              <button class="flow-dock-btn" id="flowStopBtn" type="button">停止流程</button>
-            </div>
-            <ol class="flow-phases" id="flowPhases">
-              <li class="flow-phase" data-phase="draft"><span class="fp-dot"></span>生成初稿</li>
-              <li class="flow-phase" data-phase="score"><span class="fp-dot"></span>AI 评分</li>
-              <li class="flow-phase" data-phase="revise"><span class="fp-dot"></span>改硬伤</li>
-              <li class="flow-phase" data-phase="review"><span class="fp-dot"></span>复评</li>
-              <li class="flow-phase" data-phase="done"><span class="fp-dot"></span>定稿</li>
-            </ol>
-            <div class="flow-steps" id="flowSteps"></div>
-          </div>
-          <p class="drawer-empty" id="flowEmpty">还没跑过流程作文。设好轮次，点顶部「流程作文」或上面的「按当前轮次重跑」。</p>
         </section>
 
         <!-- 评分标准：完整表格，打开抽屉才渲染位置，不再挤压稿纸 -->
@@ -625,7 +575,7 @@
 <script src="assets/js/rules.js?v=20261116N"></script>
 <script src="assets/js/poster.js?v=20261116N"></script>
 <script src="assets/js/quotes-store.js?v=20261116A"></script>
-<script src="assets/js/write.js?v=20261122AR"></script>
+<script src="assets/js/write.js?v=20261129D"></script>
 <script src="assets/js/auth.js?v=20261116P"></script>
 <script src="assets/js/terms.js?v=20261128H"></script>
 <script src="assets/js/motion.js?v=20261128I"></script>
