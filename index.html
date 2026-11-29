@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="assets/css/code-slots.css?v=20261129A">
 <link rel="stylesheet" href="assets/css/mobile-redesign.css">
 <link rel="stylesheet" href="assets/css/swipe-row.css?v=20261129A">
+<link rel="stylesheet" href="assets/css/app-shell-3.css?v=20261129A">
 </head>
 <body class="home">
 
@@ -192,6 +193,32 @@
 
 <!-- 登录后：三视图应用壳 -->
 <div class="app-shell" id="appShell" hidden>
+
+  <!-- App Shell 3 风格：顶栏 + 内嵌侧栏 + 内容槽 -->
+  <header class="app-topbar">
+    <button class="at-collapse" id="appCollapse" type="button" aria-label="收起侧栏" aria-expanded="true" title="收起侧栏">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M9 5v14"/></svg>
+    </button>
+    <div class="at-brand">
+      <img src="assets/img/wenya-icon.svg" alt="">
+      <span>文芽作文</span>
+    </div>
+    <div class="at-heading">
+      <strong class="at-title" id="appTitle">主页</strong>
+      <span class="at-sub">写作工作台</span>
+    </div>
+    <div class="at-actions">
+      <button class="at-action at-action-primary" id="atWrite" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="at-label">写作文</span>
+      </button>
+      <a class="at-action" href="credits.html" id="atCredits">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v8H4v-8M2 7h20v5H2zM12 7v13"/><path d="M12 7C9 7 7 6 7 4.5 7 3.7 7.7 3 8.7 3c1.7 0 2.7 2 3.3 4Zm0 0c3 0 5-1 5-2.5 0-.8-.7-1.5-1.7-1.5-1.7 0-2.7 2-3.3 4Z"/></svg><span class="at-label">积分</span>
+      </a>
+      <button class="at-account" id="atAccount" type="button" aria-label="账户设置" title="账户设置">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.4 3.1-5.4 7-5.4s7 2 7 5.4"/></svg>
+      </button>
+    </div>
+  </header>
 
   <aside class="app-side">
     <div class="app-side-brand">
@@ -868,5 +895,6 @@
 <script src="assets/js/essay-list.js?v=20261129B"></script>
 <script src="assets/js/terms.js?v=20261128H"></script>
 <script src="assets/js/motion.js?v=20261128J"></script>
+<script src="assets/js/app-shell-3.js?v=20261129A"></script>
 </body>
 </html>
