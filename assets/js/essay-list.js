@@ -54,21 +54,26 @@
     if (words) meta.push(words + " 字");
     if (r.genre) meta.push(esc(r.genre));
     return '' +
-      '<article class="essay-card" data-id="' + esc(r.id) + '">' +
-        '<div class="essay-card-top">' +
-          '<span class="essay-board" style="--board-color:' + esc(color) + '">' + esc(boardName(r.board)) + '</span>' +
-          (score != null && !isNaN(score) ? '<span class="essay-score">' + esc(score) + '<small>分</small></span>' : '') +
+      '<div class="swipe-row" data-id="' + esc(r.id) + '">' +
+        '<div class="swipe-row__drawer" aria-hidden="true">' +
+          '<button type="button" class="swipe-row__act swipe-row__act--neutral" data-act="params"><span>设置</span></button>' +
+          '<button type="button" class="swipe-row__act swipe-row__act--neutral" data-act="poster"><span>海报</span></button>' +
+          '<button type="button" class="swipe-row__act swipe-row__act--delete" data-act="delete"><span>删除</span></button>' +
         '</div>' +
-        '<h3 class="essay-card-title">' + esc(r.title || "无题") + '</h3>' +
-        '<p class="essay-card-excerpt">' + esc(excerpt(r.body || r.excerpt, 92)) + '</p>' +
-        '<div class="essay-card-meta">' + meta.map(function (m) { return '<span>' + m + '</span>'; }).join('<i>·</i>') + '</div>' +
-        '<div class="essay-card-actions">' +
-          '<button type="button" class="ec-btn primary" data-act="open">打开</button>' +
-          '<button type="button" class="ec-btn" data-act="params">设置</button>' +
-          '<button type="button" class="ec-btn" data-act="poster">海报</button>' +
-          '<button type="button" class="ec-btn danger" data-act="delete">删除</button>' +
-        '</div>' +
-      '</article>';
+        '<article class="essay-card swipe-row__surface" data-id="' + esc(r.id) + '">' +
+          '<div class="essay-card-top">' +
+            '<span class="essay-board" style="--board-color:' + esc(color) + '">' + esc(boardName(r.board)) + '</span>' +
+            (score != null && !isNaN(score) ? '<span class="essay-score">' + esc(score) + '<small>分</small></span>' : '') +
+          '</div>' +
+          '<h3 class="essay-card-title">' + esc(r.title || "无题") + '</h3>' +
+          '<p class="essay-card-excerpt">' + esc(excerpt(r.body || r.excerpt, 92)) + '</p>' +
+          '<div class="essay-card-meta">' + meta.map(function (m) { return '<span>' + m + '</span>'; }).join('<i>·</i>') + '</div>' +
+          '<div class="essay-card-actions">' +
+            '<button type="button" class="ec-btn primary" data-act="open">打开</button>' +
+            '<button type="button" class="ec-btn danger" data-act="delete">删除</button>' +
+          '</div>' +
+        '</article>' +
+      '</div>';
   }
 
   function renderFilter() {

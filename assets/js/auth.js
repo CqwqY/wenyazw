@@ -227,6 +227,7 @@
     way = "password";
     stage = "main";
     els.codeHint.textContent = "验证码 10 分钟内有效，每个邮箱 60 秒可重发一次。";
+    if (window.WY_CODE_SLOTS) window.WY_CODE_SLOTS.reset();
     setMsg("");
     setPwMsg("");
     render();
@@ -358,9 +359,12 @@
         return;
       }
       setMsg(isLogin ? "登录成功。" : "注册成功，已自动登录。", "ok");
+      if (way === "code" && window.WY_CODE_SLOTS) window.WY_CODE_SLOTS.setStatus("success");
       setTimeout(closeModal, 500);
     } catch (e) {
       setMsg(friendly(e), "error");
+      /* 验证码错了就逐格排空重填，密码路径格子是隐藏的，不影响 */
+      if (way === "code" && window.WY_CODE_SLOTS) window.WY_CODE_SLOTS.setStatus("error");
     } finally {
       els.submit.disabled = false;
     }

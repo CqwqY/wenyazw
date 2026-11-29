@@ -1,0 +1,60 @@
+/* SwipeRow - 作文卡片左滑抽屉（原生移植） */
+.swipe-row {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius, 16px);
+  min-width: 0;
+}
+.swipe-row__drawer {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  width: 216px;
+  max-width: 60%;
+  background: #d94a3d;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+.swipe-row__act {
+  flex: 1 1 0;
+  min-width: 0;
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, .22);
+  background: transparent;
+  color: #fff;
+  font-family: var(--sans, inherit);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 4px;
+}
+.swipe-row__act:first-child { border-left: 0; }
+.swipe-row__act--neutral { background: #4a5d51; }
+.swipe-row__act:active { filter: brightness(.9); }
+.swipe-row__surface {
+  position: relative;
+  z-index: 1;
+  will-change: transform;
+  touch-action: pan-y;
+}
+/* 卡片入场动画（essayCardIn）用 transform 淡入，会短暂压过 inline transform；
+   一旦开始拖拽/展开就关掉它，避免手势被动画抢走 */
+.swipe-row__surface[data-dragging] { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.swipe-row.is-open .swipe-row__surface,
+.swipe-row__surface[data-dragging] { animation: none !important; }
+.swipe-row__surface:focus-visible { outline: 2px solid var(--brand, #1d7048); outline-offset: -2px; }
+
+/* 桌面端：无手势、无抽屉，卡片按钮见 essay-list.css */
+@media (min-width: 721px) {
+  .swipe-row__drawer { display: none; }
+  .swipe-row__surface { transform: none !important; }
+}
+@media (pointer: fine) {
+  .swipe-row__drawer { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .swipe-row__drawer, .swipe-row__surface { transition: none !important; }
+}

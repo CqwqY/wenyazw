@@ -1,0 +1,106 @@
+/* CodeSlots - 验证码格子（原生移植，配色跟随站点主题） */
+.code-row { flex-wrap: wrap; }
+.code-row .code-slots { flex: 1 1 100%; }
+
+.code-slots {
+  --cs-accent: var(--brand, #1d7048);
+  --cs-ink: var(--brand-deep, #123f2c);
+  --cs-slot: var(--paper-2, #f3efe6);
+  --cs-digit: #fff;
+  --cs-danger: #b23b30;
+  --cs-size: 44px;
+  --cs-gap: 8px;
+  --cs-radius: 12px;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cs-gap);
+  min-width: 0;
+  cursor: text;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.code-slots__cell {
+  position: relative;
+  width: var(--cs-size);
+  height: calc(var(--cs-size) * 1.18);
+  flex: 0 0 auto;
+  border-radius: var(--cs-radius);
+  overflow: hidden;
+  background: var(--cs-slot);
+  box-shadow: inset 0 0 0 1px var(--line, #c7d8c8);
+  transition: box-shadow .2s ease, background-color .2s ease;
+}
+.code-slots__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--cs-accent);
+  transform: scale(0);
+  transition: transform .3s cubic-bezier(.23, 1, .32, 1);
+}
+.code-slots__digit {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--cs-digit);
+  font-family: var(--serif, serif);
+  font-size: calc(var(--cs-size) * .52);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity .22s ease, transform .3s cubic-bezier(.23, 1, .32, 1);
+}
+.code-slots__cell.is-filled .code-slots__fill { transform: scale(1); }
+.code-slots__cell.is-filled .code-slots__digit { opacity: 1; transform: none; }
+.code-slots__cell.is-active { box-shadow: inset 0 0 0 2px var(--cs-ink); }
+.code-slots__cell.is-draining .code-slots__fill { transform: scale(0); }
+.code-slots__cell.is-draining .code-slots__digit { opacity: 0; transform: translateY(calc(var(--cs-size) * .5)); }
+
+.code-slots[data-status="error"] .code-slots__cell { box-shadow: inset 0 0 0 2px var(--cs-danger); }
+.code-slots[data-status="error"] .code-slots__fill { background: var(--cs-danger); }
+
+.code-slots__wash {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border-radius: var(--cs-radius);
+  background: var(--cs-accent);
+  color: var(--cs-digit);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(.96);
+  transition: opacity .28s ease, transform .32s cubic-bezier(.23, 1, .32, 1);
+}
+.code-slots__wash svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.code-slots[data-status="success"] .code-slots__wash { opacity: 1; transform: none; }
+
+/* 真实 input：透明覆盖在格子上，负责键盘、粘贴、自动填充和 focus */
+.code-slots__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  opacity: 0;
+  pointer-events: none;
+}
+.code-slots:focus-within .code-slots__cell.is-active { box-shadow: inset 0 0 0 2px var(--cs-ink); }
+
+@media (max-width: 720px) {
+  .code-slots { --cs-size: min(11vw, 44px); --cs-gap: 6px; gap: 6px; }
+  .code-row .btn-outline { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .code-slots__fill, .code-slots__digit, .code-slots__wash { transition: opacity .15s ease; transform: none !important; }
+}

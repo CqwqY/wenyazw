@@ -1,0 +1,25 @@
+/* 全站方角化：统一把圆角压到 3px（方，但留一点点避免生硬）。
+   圆角散落在 20 个样式文件共约 295 处（卡片 / 胶囊标签 / 头像 / 圆点 / 滑块），
+   逐文件改易漏且易回归，这里作为最后一个样式表统一覆盖；所有页面都引入本文件。
+   注意：只改 border-radius，不影响 clip-path / mask / 布局与交互。 */
+:root { --square-radius: 3px; }
+
+*,
+*::before,
+*::after {
+  border-radius: var(--square-radius) !important;
+}
+
+/* 原生控件（按钮/输入框）在部分浏览器有默认圆角，上面已覆盖；
+   这里再兜底 form 控件，确保 iOS Safari 也不残留。 */
+input,
+button,
+select,
+textarea {
+  border-radius: var(--square-radius) !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* 滚动条拇指也一并改方 */
+::-webkit-scrollbar-thumb { border-radius: var(--square-radius) !important; }
