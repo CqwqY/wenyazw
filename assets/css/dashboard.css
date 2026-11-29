@@ -399,10 +399,11 @@
 }
 @media (max-width: 620px) {
   .dash { padding-bottom: 40px; }
-  .dash-hero { padding: 10px 0 30px; }
-  .dash-hero-title { font-size: clamp(30px, 8vw, 40px); }
-  .dash-hero-sub { font-size: 14px; }
-  .dash-paper { display: flex; flex-direction: column; padding: 20px 18px 14px 24px; min-height: 380px; }
+  /* hero 标题左右留白、顶部不贴视口边，行高放大避免首字被切 */
+  .dash-hero { padding: 20px 0 26px; }
+  .dash-hero-title { font-size: clamp(28px, 7.4vw, 36px); line-height: 1.32; letter-spacing: -.01em; }
+  .dash-hero-sub { font-size: 14px; margin-bottom: 22px; }
+  .dash-paper { display: flex; flex-direction: column; padding: 20px 18px 14px 24px; min-height: 340px; }
   .dash-paper-title { font-size: 20px; }
   .dash-paper-body { flex: 1; font-size: 13px; line-height: 30px; max-height: none; }
   .dash-paper-note { right: 10px; top: auto; bottom: 54px; font-size: 11px; }
@@ -414,10 +415,51 @@
   }
   .dash-row { grid-template-columns: 1fr; gap: 6px; }
   .dash-row-meta { font-size: 11.5px; }
-  .dash-groups { grid-template-columns: 1fr; row-gap: 24px; }
-  .dash-link { grid-template-columns: 20px minmax(0, 1fr); gap: 3px 11px; padding: 11px 2px; }
-  .dash-ico { grid-row: span 2; align-self: start; margin-top: 2px; }
-  .dash-link-hint { grid-column: 2; text-align: left; white-space: normal; overflow: visible; line-height: 1.5; }
+
+  /* ---- 全部功能：每组一张卡、组内两列网格 ----
+     旧版是 18 个入口单列铺开、每个还带一行长提示，手机上要滑很久。
+     改成分组卡片 + 两列格子，提示只在 hover/聚焦时出现，首屏就能看清所有分组。 */
+  .dash-all { margin-top: 34px; }
+  .dash-all-note { display: none; }
+  .dash-groups { grid-template-columns: 1fr; gap: 12px; padding-top: 14px; }
+  .dash-group, .dash-group.dash-wide {
+    grid-column: auto;
+    padding: 13px 13px 11px;
+    border: 1px solid var(--line, #c7d8c8);
+    border-radius: 14px;
+    background: var(--card, #fff);
+    box-shadow: 0 2px 10px rgba(18, 63, 44, .035);
+  }
+  .dash-group-title {
+    margin: 0 0 9px;
+    font-size: 14px;
+    gap: 8px;
+  }
+  .dash-group-badge { width: 26px; height: 26px; border-radius: 8px; }
+  .dash-group-badge svg { width: 15px; height: 15px; }
+
+  /* 组内网格：两列等宽，单个入口只放图标 + 名称，点得到、看得清 */
+  .dash-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .dash-group-title { grid-column: 1 / -1; }
+  .dash-link {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 5px;
+    min-height: 56px;
+    padding: 9px 10px;
+    border: 1px solid var(--line, #c7d8c8);
+    border-radius: 10px;
+    background: var(--paper-2, #faf8f4);
+    font-size: 13px;
+    line-height: 1.4;
+    transition: background .16s ease, border-color .16s ease;
+  }
+  .dash-link:active { background: var(--g-50, #f1f8f3); border-color: var(--g-600, #1d7048); }
+  .dash-ico { width: 16px; height: 16px; margin-top: 0; }
+  /* 长提示不在窄屏铺开，避免把名称挤成一团 */
+  .dash-link-hint { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dash.is-animated .dash-hero-title .hero-char,

@@ -1,11 +1,12 @@
-/* 文芽作文 - 手机端样式（<= 760px）
-   这一层只覆盖手机断点，桌面样式仍由 style.css / write.css 决定。
-   加载顺序在最后，所以同选择器的规则会盖住前面 960 / 680 断点里的旧写法。 */
+/* 文芽作文 - 手机端样式（<= 720px）
+   全站手机断点统一 720px，与 nav-segment.css 的 min-width:721px 桌面判断对齐，
+   消除 721～760 之间「一边当手机、一边当桌面」的灰色地带。
+   这一层只覆盖手机断点，桌面样式仍由 style.css / write.css 决定。 */
 
 /* 底部视图切换条只在手机断点里出现，桌面上必须彻底不占位 */
 .m-tabs { display: none; }
 
-@media (max-width: 760px) {
+@media (max-width: 720px) {
 
   :root {
     --radius: 16px;
@@ -557,7 +558,7 @@
 }
 
 /* 横屏手机：稿纸和对话并排意义不大，仍然单视图，但把顶栏压扁 */
-@media (max-width: 760px) and (orientation: landscape) and (max-height: 460px) {
+@media (max-width: 720px) and (orientation: landscape) and (max-height: 460px) {
   .studio-top {
     grid-template-areas: "back meta tools";
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -572,7 +573,7 @@
 /* ============ 右侧工作窗（手机端） ============
    同样不是全屏：右下方一张贴边浮层卡片，高度有限、不铺遮罩，
    底部视图切换条和稿纸左半边始终露着、始终能点。 */
-@media (max-width: 760px) {
+@media (max-width: 720px) {
   :root {
     --wy-drawer-w: min(82vw, 330px);
     --wy-drawer-gap: 10px;

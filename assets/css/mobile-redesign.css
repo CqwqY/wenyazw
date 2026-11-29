@@ -1,0 +1,89 @@
+/* 文芽作文 · 手机端重做补丁（<= 720px）
+   本文件最后加载，专门收拾窄屏上「一堆东西挤成一团」的地方。
+   只改布局密度与可滑动性，不改任何功能与事件绑定。 */
+
+@media (max-width: 720px) {
+
+  /* ---------- 金句 / 词库页：标签改单行横滑 ---------- */
+  /* 原来 mem-chips / quote-themes 是 flex-wrap，主题一多就糊成三四行，
+     把「内容」「主题」两块标签挤在一起。改成单行横滑，一行看清、左右滑到底。 */
+  .mem-filters { padding: 12px 12px 10px; }
+  .mem-filter-row {
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+  }
+  .mem-filter-label {
+    flex: 0 0 38px;
+    padding-top: 0;
+    font-size: 12px;
+  }
+  .mem-chips,
+  .quote-themes {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    /* 右侧渐隐，暗示后面还有内容可滑 */
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
+  }
+  .mem-chips::-webkit-scrollbar,
+  .quote-themes::-webkit-scrollbar { display: none; }
+  .mem-chip, .quote-theme {
+    flex: 0 0 auto;
+    padding: 5px 12px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  /* 记一记大卡：标题压小、批次条收窄，给下面的标签让出空间 */
+  .mem-hero { padding: 18px 14px 16px; gap: 12px; }
+  .mem-hero-title { font-size: clamp(30px, 9vw, 40px); }
+  .mem-hero-batch { width: 100%; }
+  .mem-hero-actions { width: 100%; }
+  .mem-hero-actions .btn { flex: 1 1 auto; }
+
+  /* 词库标签紧跟搜索框，别再空一大截 */
+  .quote-themes { margin-top: 10px; padding-bottom: 2px; }
+
+  /* 金句卡片：正文与按钮分层，避免长句和操作挤在一行 */
+  .quote-card-text { font-size: 14px; line-height: 1.7; }
+  .quote-card-acts { gap: 6px; }
+  .quote-card-acts .idea-card-use {
+    flex: 1 1 auto;
+    min-height: 34px;
+    text-align: center;
+  }
+
+  /* ---------- 写作台：工具栏横滑不换行 ---------- */
+  /* write.css 里 studio-tools 是 flex-wrap:wrap，按钮一多就折成两三行、
+     把顶栏撑高。手机上改成单行横滑，顶栏固定一行高度。 */
+  .studio-top .studio-tools {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .studio-top .studio-tools::-webkit-scrollbar { display: none; }
+  .studio-top .studio-tools .btn-outline,
+  .studio-top .studio-tools a.btn-outline { flex: 0 0 auto; }
+
+  /* ---------- 首页 hero：标题不再贴视口顶部 ---------- */
+  .app-view.dash .dash-hero { padding-top: 18px; }
+  .dash-hero-title { letter-spacing: 0; }
+
+  /* ---------- 通用：卡片内文字不许溢出 ---------- */
+  .card, .idea-panel, .mem-filters, .dash-group { min-width: 0; overflow-wrap: anywhere; }
+}
+
+/* ---------- 平板窄桌面（721～960px）：侧栏 + 单列，别把两列挤窄 ----------
+   这个区间走桌面侧栏（nav-segment 以 721px 为界），但去掉侧栏后正文只有 ~500px，
+   原来的 create-grid / essay-list 两列会把每列压到 240px，表单挤成竖条。 */
+@media (min-width: 721px) and (max-width: 960px) {
+  .create-grid, .essay-list { grid-template-columns: 1fr; }
+  .app-main { padding: 24px 22px 40px; }
+}

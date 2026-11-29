@@ -3581,7 +3581,7 @@ body.run-on .studio-meta { opacity: .22; transition: opacity .2s ease; }
 
 /* 窄屏底部：三行按钮太占地方。主按钮留在中间，上一步降成一行小字，
    步数摆在最上面居中。移动端本来就是竖排，这里只是把轻重排开。 */
-@media (max-width: 760px) {
+@media (max-width: 720px) {
   .wizard-body .wizard-actions { gap: 6px; }
   .wizard-body .wstep-count {
     order: 0;
@@ -3705,7 +3705,7 @@ body.run-on .studio-meta { opacity: .22; transition: opacity .2s ease; }
 
 /* 窄屏：顶部那一排按钮原本不换行，越加越多就被裁到屏外；编辑面板跟着一起收紧。
    这里只动布局，不改桌面端的间距与字号。 */
-@media (max-width: 760px) {
+@media (max-width: 720px) {
   .studio-top { gap: 8px 10px; }
   .studio-tools {
     flex-wrap: wrap;

@@ -591,7 +591,7 @@ body.home { background-color: var(--canvas); }
 
 /* ============ 手机端：深绿顶栏与底部导航，浅绿画布不变 ============ */
 
-@media (max-width: 760px) {
+@media (max-width: 720px) {
   .home-main { padding-bottom: 44px; }
   .home-points { gap: 12px; }
 
