@@ -869,7 +869,10 @@
   var boardPolls = 0;
 
   function rowOf(id) {
-    for (var i = 0; i < allRows.length; i++) if (allRows[i].id === id) return allRows[i];
+    /* 卡片 data-id 来自 HTML 属性，永远是字符串；后端 id 可能是数字。
+       严格相等会让「设置/海报」点不动、删除提示成「无题」，这里按字符串比对。 */
+    var key = String(id);
+    for (var i = 0; i < allRows.length; i++) if (String(allRows[i].id) === key) return allRows[i];
     return null;
   }
 
