@@ -119,10 +119,11 @@
     workDrawer: $("workDrawer"),
     drawerTabs: $("drawerTabs"), drawerClose: $("drawerClose"),
     drawerPanes: {
-      critic: $("drawerPaneCritic"), notes: $("drawerPaneNotes"),
+      critic: $("drawerPaneCritic"), notes: $("drawerPaneNotes"), heat: $("drawerPaneHeat"),
       score: $("drawerPaneScore"), history: $("drawerPaneHistory")
     },
     drawerDotCritic: $("drawerDotCritic"), drawerDotHistory: $("drawerDotHistory"),
+    drawerDotHeat: $("drawerDotHeat"), heatList: $("heatList"), heatEmpty: $("heatEmpty"),
     drawerPaneHistory: $("drawerPaneHistory"),
     historyList: $("historyList"), historyEmpty: $("historyEmpty"), historyIntro: $("historyIntro"),
 
@@ -177,6 +178,7 @@
   var chatMode = "annotate";     // annotate：手批改稿；explain：只问不改
   var criticItems = [];          // AI 评改的逐句结果
   var criticScores = [];         // AI 评改给出的分数（每份评分标准一条）
+  var heat = null;               // 热力评分：{v,bodyHash,bands,first,last}；权重由 heat-score.js 算
   var criticSeq = 0;             // 评改条目自增 id（用于稿纸标记与卡片互跳）
   var undoStack = [];            // 整篇重写前的快照，供「恢复上一版」逐版退回
   var lastNoteBody = "";         // 上次渲染旁批时对应的正文；正文一变就清对不上的旧旁批
@@ -385,6 +387,7 @@
         stat: els.criticStat ? els.criticStat.textContent : "",
         debate: { rounds: debateRounds, log: debateLog }   // 两评讨论的记录也存下来
       },
+      heat: heat,
       notes: annotations,
       annotSeq: annotSeq,
       locks: lockedTexts,
@@ -535,12 +538,14 @@
     if (Array.isArray(d.chat) && d.chat.length) paintChat(d.chat);
     if (d.mode) setChatMode(d.mode);
 
+    restoreHeat(d.heat, d.body || docBody);
     if (criticItems.length || criticScores.length) {
       renderCritic();
       if (d.critic && d.critic.stat && els.criticStat) els.criticStat.textContent = d.critic.stat;
     } else if (touched && docBody.trim()) {
       renderAnnotated();
     }
+    syncHeat();
     syncDrawerDots();
     return true;
   }
@@ -600,6 +605,8 @@
       saveLocked();
     }
     if (d.mode) setChatMode(d.mode);
+    restoreHeat(d.heat, docBody);
+    syncHeat();
     return true;
   }
 
@@ -1997,7 +2004,7 @@
      稿纸的高度、格线宽度、字格数始终不变；稿纸在抽屉打开时照样能点能选字。
      关闭只走拉手 / 头部「收起」/ Esc，不做「点外部关闭」，避免跟自绘选字打架。 */
   function drawerTabName(name) {
-    return name === "score" || name === "notes" || name === "history" ? name : "critic";
+    return name === "score" || name === "notes" || name === "heat" || name === "history" ? name : "critic";
   }
 
   function syncDrawerDots() {
@@ -2035,6 +2042,7 @@
     }
     if (drawerTab === "score") renderScoreTables();
     if (drawerTab === "notes") renderDrawerNotes();
+    if (drawerTab === "heat") renderHeatDrawer();
     if (drawerTab === "history") renderHistoryList();
     syncScoreToggle();
     syncDrawerDots();
@@ -3190,7 +3198,7 @@
       criticItems = keepC;
     }
     // 分数是对整篇给的，正文一变就作废，免得流程里拿旧分数比大小
-    if (criticScores.length) { criticScores = []; dropped += 1; }
+    if (criticScores.length) { criticScores = []; heat = null; dropped += 1; }
 
     if (!annotations.length && annotPanelEl) { annotPanelEl.remove(); annotPanelEl = null; }
     syncAnnotTools();
@@ -3243,6 +3251,7 @@
     annotations = [];
     criticItems = [];
     criticScores = [];
+    heat = null;
     prevAcceptedTexts = [];
     if (annotPanelEl) { annotPanelEl.remove(); annotPanelEl = null; }
     lastNoteBody = docBody;
@@ -3381,6 +3390,7 @@
     els.paperStat.textContent = count
       ? ("字数 " + count + " 字" + (left ? " · " + left + " 处批注待处理" : ""))
       : "";
+    syncHeat();
     alignPaperGrid();
     renderMarginNotes();
   }
@@ -5050,6 +5060,7 @@
     prevAcceptedTexts = [];
     criticItems = [];
     criticScores = [];
+    heat = null;
     debateLog = [];                  // 上一篇的讨论记录不许跟过来
     undoStack = []; syncUndoBtn();
     if (els.criticList) els.criticList.innerHTML = "";
@@ -5265,6 +5276,7 @@
     updateDiffBtn();
     criticItems = [];
     criticScores = [];
+    heat = null;
     outline = { title: "", thesis: "", points: [], note: "" };
     stage = "outline";
     setChatMode("annotate");
@@ -5713,7 +5725,8 @@
     catch (e) { throw new Error("评分 JSON 解析失败，可重试。"); }
     return {
       overall: trim(obj.overall),
-      scores: normalizeScores(obj.scores)
+      scores: normalizeScores(obj.scores),
+      heat: obj.heat
     };
   }
 
@@ -5804,6 +5817,30 @@
     renderCritic();
     setDocHint(it.agreed === "yes" ? ("已认可 #" + it.no + "，可继续挑，最后按这些重写整篇")
       : it.agreed === "no" ? ("已否决 #" + it.no + "，这条不会交给 AI") : "已取消表态");
+  }
+
+  /* ---------------- 热力图：位置权重由 heat-score.js 算，写作台只管状态与落盘 ---------------- */
+  function heatApi() { return window.WY_HEAT || null; }
+
+  function restoreHeat(raw, body) {
+    var api = heatApi();
+    if (!api) return;
+    var h = api.normalize(raw, body);
+    heat = (h && h.bodyHash === api.hash(body || "")) ? h : null;
+  }
+
+  function renderHeatDrawer() {
+    var api = heatApi();
+    if (!api || !els.heatList) return;
+    api.mountDrawer(els.heatList, els.heatEmpty, heat, els.paperBody);
+  }
+
+  function syncHeat() {
+    var api = heatApi();
+    if (heat && api && heat.bodyHash !== api.hash(docBody || "")) heat = null;
+    if (api) api.mountPaper(els.paperBody, heat);
+    renderHeatDrawer();
+    if (els.drawerDotHeat) els.drawerDotHeat.hidden = !heat || (drawerOpen && drawerTab === "heat");
   }
 
   function renderCriticScores() {
@@ -6647,6 +6684,7 @@
     if (els.criticScore) { els.criticScore.innerHTML = ""; els.criticScore.hidden = true; }
     criticItems = [];
     criticScores = [];
+    heat = null;
     els.criticStat.textContent = "正在按评分标准打分，逐项列扣分…";
     syncCriticDock(true);
     switchPane("paper");
@@ -6660,7 +6698,9 @@
       // 评分这一步不产逐句批注：哪怕模型自己塞了 items，也一律不往稿纸上标
       criticItems = [];
       criticScores = obj.scores || [];
-      renderCritic();      // 只刷分数卡与坞里汇总，稿纸保持干净
+      var api = heatApi();
+      heat = api ? api.normalize(obj.heat, docBody) : null;
+      renderCritic();      // 分数卡、坞里汇总与热力条一起刷新
       switchPane("paper");
 
       var scoreTxt = criticScores.map(function (s) {
@@ -6733,6 +6773,7 @@
     if (els.criticScore) { els.criticScore.innerHTML = ""; els.criticScore.hidden = true; }
     criticItems = [];
     criticScores = [];
+    heat = null;
     // 从对话框触发时抽屉不抢镜：讨论过程本来就摆在对话里，抽屉只点个红点
     if (!fromChat) setDrawer(true, "critic");
     else if (els.drawerDotCritic) els.drawerDotCritic.hidden = false;
