@@ -4425,7 +4425,7 @@
   }
 
   /* 评改/讨论要带上的上下文：作者原话、已采纳的批注、锁句、上一版分数 */
-  function criticVars(extra) {
+  function criticVars(extra, pureBody) {
     var asks = [];
     chatSnapshot().forEach(function (b) {
       if (!b.user) return;
@@ -4439,7 +4439,9 @@
       if (t) adopted.push(t.slice(0, 120));
     });
     var v = taskVars({
-      essay: currentComposition || docBody || "",
+      /* 热力按 docBody 切段算 hash。评分传纯正文，不带标题——
+         否则模型按"标题+正文"多切一段，段号错位且 hash 对不上，热力被整块清掉。 */
+      essay: pureBody ? (docBody || "") : (currentComposition || docBody || ""),
       locked: lockedTexts.slice(),
       asks: asks,
       askNow: trim(runningAsk || ""),
@@ -6644,7 +6646,7 @@
     var ac = new AbortController();
     var timer = setTimeout(function () { try { ac.abort(); } catch (e) {} }, limitMs);
     try {
-      var call = await buildCall("score", criticVars({}), false, 0.4, 256);
+      var call = await buildCall("score", criticVars({}, true), false, 0.4, 256);
       var res = await fetch(call.url, {
         method: "POST", headers: call.headers, body: JSON.stringify(call.body), signal: ac.signal
       });
@@ -6693,7 +6695,7 @@
     var runOwnedOne = runOwn("评分中");
 
     try {
-      var raw = await fetchAnnotation("score", criticVars({}));
+      var raw = await fetchAnnotation("score", criticVars({}, true));
       var obj = parseScoreJSON(raw);
       // 评分这一步不产逐句批注：哪怕模型自己塞了 items，也一律不往稿纸上标
       criticItems = [];
