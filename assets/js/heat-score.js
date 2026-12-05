@@ -48,8 +48,9 @@
     return { opening: 0.3, body: 0.4, ending: 0.3 };
   }
 
-  var LOW = [198, 58, 58];
-  var HIGH = [40, 96, 178];
+  /* 红=写得好，蓝=写得差：0 分蓝 → 100 分红。 */
+  var LOW = [40, 96, 178];     // 蓝（差）
+  var HIGH = [198, 58, 58];    // 红（好）
   function colorOf(score) {
     var t = clamp(score, 0, 100) / 100;
     var c = [0, 1, 2].map(function (i) { return Math.round(LOW[i] + (HIGH[i] - LOW[i]) * t); });
