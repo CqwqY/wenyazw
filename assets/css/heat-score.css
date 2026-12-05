@@ -1,24 +1,23 @@
-/* 热力评分：稿纸段落左侧色条 + 工作窗连续红蓝色带。只做视觉，不改字格尺寸。 */
+/* 热力评分：整篇逐字覆盖红蓝色图。底色盖在字格下层，批注/选区仍在上层可见。 */
 
-.paper-body p[data-heat-label] {
-  box-shadow: inset 4px 0 0 var(--heat-color, var(--line-strong));
-  background: linear-gradient(90deg, color-mix(in srgb, var(--heat-color, transparent) 7%, transparent), transparent 62%);
+/* 逐字热图：每个 .ch 自带色值，用伪元素铺满整格，不占排版尺寸。
+   z-index:-1 把色图压在字下面；批注、选区、锁句的底色在更上层，互不遮挡。 */
+.paper-body .ch[data-hot] {
+  position: relative;
+  isolation: isolate;
 }
-.paper-body p[data-heat-label]::after {
-  content: attr(data-heat-label);
-  display: inline-block;
-  margin-left: 6px;
-  padding: 0 5px;
-  font-family: var(--sans);
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0;
-  line-height: 1.6;
-  color: var(--heat-color, var(--ink-soft));
-  background: var(--g-100);
-  border-radius: 4px;
-  vertical-align: middle;
+.paper-body .ch[data-hot]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--hot-color, transparent);
+  opacity: .32;
+  border-radius: 2px;
+  pointer-events: none;
 }
+/* 选中字格时让热力退到背后，选区红底必须一眼可辨 */
+.paper-body .ch[data-hot].ch-sel::before { opacity: .12; }
 
 .heat-tip {
   margin: 0 0 10px;

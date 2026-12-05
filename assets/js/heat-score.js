@@ -1,19 +1,20 @@
-/* 热力评分：模型只给每段质量分，程序算权重、色阶与连续色带。
-   红=写得弱，蓝=写得好；总分仍由 score 任务给，热力只解释分布。
-   纯工具文件，不读写写作台状态；由 write.js 传入正文与容器。 */
+/* 热力评分：模型给每段质量分，程序做字符位赋值 + 邻域扩散，逐字盖红蓝色图。
+   总分仍由 score 任务给，热力只解释分布；不读写写作台状态。 */
 (function () {
   "use strict";
 
   var ROLE = { opening: "开头", body: "中间", ending: "结尾" };
   var BANDS = [
-    { max: 20, name: "明显弱", color: "#d64545" },
-    { max: 40, name: "偏弱", color: "#e07a3f" },
-    { max: 60, name: "平平", color: "#d9b53f" },
-    { max: 80, name: "较稳", color: "#4a9d8f" },
-    { max: 101, name: "立得住", color: "#2f6fb5" }
+    { max: 20, name: "明显弱" },
+    { max: 40, name: "偏弱" },
+    { max: 60, name: "平平" },
+    { max: 80, name: "较稳" },
+    { max: 101, name: "立得住" }
   ];
-  /* 旧版 tone 到质量分的对照；旧会话仍能画出热力，不出现空页 */
   var LEGACY = { plus: 82, minus: 26, flat: 55 };
+  var ALPHA = 0.5;      // 扩散系数：每个字每轮把自身 50% 让给邻居均值
+  var ROUNDS = 8;       // 迭代轮数：中度扩散，段间明显渗透但首尾仍可辨
+  var FIDELITY = 0.35;  // 首尾段的 alpha 乘数，越小越"固执"，不被邻居稀释
 
   function clamp(v, lo, hi) {
     v = Number(v);
@@ -47,10 +48,8 @@
     return { opening: 0.3, body: 0.4, ending: 0.3 };
   }
 
-  /* 分数 → 红蓝单调插值：0 红 → 100 蓝，中间紫，不经过绿黄。
-     走色相环会绕回绿黄，视觉上高分段反而不像蓝，所以直接插 RGB。 */
-  var LOW = [198, 58, 58];    // 红
-  var HIGH = [40, 96, 178];   // 蓝
+  var LOW = [198, 58, 58];
+  var HIGH = [40, 96, 178];
   function colorOf(score) {
     var t = clamp(score, 0, 100) / 100;
     var c = [0, 1, 2].map(function (i) { return Math.round(LOW[i] + (HIGH[i] - LOW[i]) * t); });
@@ -76,11 +75,10 @@
       var i = Number(b.i);
       if (!Number.isInteger(i) || i < 0 || i >= ps.length || seen[i]) return;
       seen[i] = 1;
-      /* v1 用 tone；v2 用 score。两者都归一到 0-100 质量分。 */
       var score;
       if (b.score === undefined || b.score === null) score = LEGACY[b.tone];
       else if (isFinite(Number(b.score))) score = clamp(b.score, 0, 100);
-      else score = 55;   // 非法分数按中性处理，不能钳成 0 误判成最差
+      else score = 55;
       if (score === undefined) score = 55;
       bands.push({
         i: i,
@@ -93,7 +91,6 @@
       });
     });
 
-    /* 老师必看开头结尾：模型漏给也补一条中性判，保证色带完整 */
     Object.keys(bases).forEach(function (role) {
       var at = role === "opening" ? 0 : role === "ending" ? ps.length - 1
         : Math.min(ps.length - 1, Math.floor((ps.length - 1) / 2));
@@ -113,7 +110,7 @@
     });
 
     return {
-      v: 2,
+      v: 3,
       bodyHash: hash(text),
       paras: ps.length,
       first: String(raw.first || "").slice(0, 40),
@@ -122,28 +119,70 @@
     };
   }
 
-  function labelOf(b) {
-    return ROLE[b.role] + " " + b.weightPct + "%";
+  /* 把段级分铺到字符位，再做邻域热扩散。
+     返回与正文逐字一一对应的分数数组：v[k] 是第 k 个字的热值。 */
+  function field(heat, text) {
+    var ps = paragraphs(text);
+    if (!heat || !Array.isArray(heat.bands) || !ps.length) return null;
+    var byI = {};
+    heat.bands.forEach(function (b) { if (b && Number.isInteger(b.i)) byI[b.i] = clamp(b.score, 0, 100); });
+    var known = ps.map(function (_, i) { return byI[i]; });
+
+    /* 没给分的段：在最近的已知段之间线性插值，保证色场连续不塌成单色 */
+    var seg = [];
+    for (var i = 0; i < ps.length; i++) {
+      if (known[i] !== undefined) { seg[i] = known[i]; continue; }
+      var l = -1, r = -1, k;
+      for (k = i - 1; k >= 0; k--) if (known[k] !== undefined) { l = k; break; }
+      for (k = i + 1; k < ps.length; k++) if (known[k] !== undefined) { r = k; break; }
+      if (l >= 0 && r >= 0) seg[i] = known[l] + (known[r] - known[l]) * ((i - l) / (r - l));
+      else if (l >= 0) seg[i] = known[l];
+      else if (r >= 0) seg[i] = known[r];
+      else seg[i] = 55;
+    }
+
+    /* 逐字赋值：一个字符一个热值，与稿纸 .ch 一一对应 */
+    var v = [], alpha = [];
+    ps.forEach(function (p, pi) {
+      var a = ALPHA * (roleOf(pi, ps.length) === "body" ? 1 : FIDELITY);
+      for (var k = 0; k < p.length; k++) { v.push(seg[pi]); alpha.push(a); }
+    });
+    if (!v.length) return null;
+
+    /* 邻域卷积：v' = (1-a)v + a*(左+右)/2；端点复制边界值 */
+    for (var t = 0; t < ROUNDS; t++) {
+      var next = new Array(v.length);
+      for (var j = 0; j < v.length; j++) {
+        var left = j > 0 ? v[j - 1] : v[j];
+        var right = j < v.length - 1 ? v[j + 1] : v[j];
+        next[j] = (1 - alpha[j]) * v[j] + alpha[j] * (left + right) / 2;
+      }
+      v = next;
+    }
+    return v;
   }
 
-  function mountPaper(root, heat) {
+  function mountPaper(root, heat, text) {
     if (!root) return;
-    Array.prototype.forEach.call(root.querySelectorAll("p[data-para]"), function (p) {
-      p.classList.remove("heat-plus", "heat-minus", "heat-flat", "heat-opening", "heat-body", "heat-ending");
-      p.style.removeProperty("--heat-color");
-      p.removeAttribute("data-heat-label");
-      p.removeAttribute("data-heat-title");
+    /* 清掉旧热力，恢复原样 */
+    Array.prototype.forEach.call(root.querySelectorAll(".ch[data-hot]"), function (c) {
+      c.removeAttribute("data-hot");
+      c.style.removeProperty("--hot-color");
     });
+    root.classList.remove("paper-heat");
     if (!heat || !Array.isArray(heat.bands)) return;
-    heat.bands.forEach(function (b) {
-      var p = root.querySelector('p[data-para="' + b.i + '"]');
-      if (!p) return;
-      p.classList.add("heat-" + b.role);
-      p.style.setProperty("--heat-color", b.color);
-      p.setAttribute("data-heat-label", b.score + " · " + b.weightPct + "%");
-      p.setAttribute("data-heat-title", ROLE[b.role] + " · 权重 " + b.weightPct + "% · " +
-        b.score + " 分（" + b.band + "）" + (b.note ? "：" + b.note : ""));
-    });
+
+    var vals = field(heat, text || "");
+    if (!vals) return;
+    var chars = root.querySelectorAll(".ch");
+    /* 逐字覆盖：字数对不上（如版本切换、批注结构不同）就整篇放弃，
+       绝不错位上色，免得把热力贴到错误的字上。 */
+    if (chars.length !== vals.length) return;
+    root.classList.add("paper-heat");
+    for (var i = 0; i < chars.length; i++) {
+      chars[i].setAttribute("data-hot", String(Math.round(vals[i])));
+      chars[i].style.setProperty("--hot-color", colorOf(vals[i]));
+    }
   }
 
   function spectrum(box, heat) {
@@ -178,7 +217,6 @@
     var holder = box.parentNode;
     spectrum(holder && holder.querySelector(".heat-spectrum"), heat);
 
-    /* 老师先看首尾：开头、结尾、中间；色仍在原段号上 */
     var order = { opening: 0, ending: 1, body: 2 };
     var bands = heat.bands.slice().sort(function (a, b) {
       return (order[a.role] || 0) - (order[b.role] || 0) || a.i - b.i;
@@ -220,8 +258,8 @@
     normalize: normalize,
     mountPaper: mountPaper,
     mountDrawer: mountDrawer,
+    field: field,
     colorOf: colorOf,
-    bandOf: bandOf,
-    labelOf: labelOf
+    bandOf: bandOf
   };
 })();

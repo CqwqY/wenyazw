@@ -5838,7 +5838,7 @@
   function syncHeat() {
     var api = heatApi();
     if (heat && api && heat.bodyHash !== api.hash(docBody || "")) heat = null;
-    if (api) api.mountPaper(els.paperBody, heat);
+    if (api) api.mountPaper(els.paperBody, heat, docBody || "");
     renderHeatDrawer();
     if (els.drawerDotHeat) els.drawerDotHeat.hidden = !heat || (drawerOpen && drawerTab === "heat");
   }
