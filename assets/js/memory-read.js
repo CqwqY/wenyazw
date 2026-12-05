@@ -755,6 +755,16 @@
       b.addEventListener("click", function () { askChat(b.getAttribute("data-q")); });
     });
 
+    if (auth() && auth().onChange) {
+      auth().onChange(function () {
+        var now = loggedIn();
+        $("mrGate").hidden = now;
+        $("mrGrid").hidden = !now;
+        if (now) { loadList(); }
+        else { stopSpeak(); state.current = null; state.chat = []; $("mrReader").hidden = true; $("mrEmpty").hidden = false; }
+      });
+    }
+
     if ("speechSynthesis" in window) {
       window.speechSynthesis.onvoiceschanged = fillVoices;
       setTimeout(fillVoices, 200);
