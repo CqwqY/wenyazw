@@ -8012,6 +8012,31 @@
       .then(function () { trySessionRestore(); });
   }
 
+  /* 「我来写」桥接：横线信纸与现有稿纸共用同一份正文/标题状态。
+     只暴露必要的读写，内部函数与状态仍留在闭包里。 */
+  window.WY_SELFWRITE = {
+    get: function () {
+      return { title: docTitle || "", body: docBody || "", topic: activeTopic || "" };
+    },
+    set: function (title, body) {
+      docTitle = String(title || "").trim();
+      docBody = String(body || "");
+      currentComposition = (docTitle ? docTitle + "\n\n" : "") + docBody;
+      annotations = [];
+      criticItems = [];
+      criticScores = [];
+      heat = null;
+      renderAnnotated();
+      renderCritic();
+      markRunDone("自己写完了");
+      setDocHint("自己写 · 未评分");
+      saveEssayToCloud();
+      scheduleEssaySave();
+      return true;
+    },
+    saved: function () { saveEssayToCloud(); scheduleEssaySave(); }
+  };
+
   // 关页/切后台时补一刀：定时器可能还差几百毫秒没落盘
   function flushSession() {
     if (sessionTimer) { clearTimeout(sessionTimer); sessionTimer = null; }

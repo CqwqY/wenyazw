@@ -1,0 +1,237 @@
+/* 我来写模式：模式切换转场、横线信纸、文章素材检索与详情。
+   只操作 DOM 与 WY_SELFWRITE 桥接，不改写作台内部状态。 */
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var grid, mode = "ai";
+  var items = [];
+  var lastDraft = "";
+  var suggestBusy = false;
+
+  function authToken() {
+    return (window.WY_AUTH && window.WY_AUTH.token && window.WY_AUTH.token()) || "";
+  }
+  function apiBase() {
+    return "https://back.wenyazw.top";
+  }
+  function count(s) { return String(s || "").replace(/\s/g, "").length; }
+
+  function updateCount() {
+    var el = $("lpCount");
+    if (el) el.textContent = count($("lpLines") ? $("lpLines").innerText : "") + " 字";
+  }
+
+  function setMode(next) {
+    if (next !== "ai" && next !== "self") return;
+    mode = next;
+    if (grid) grid.classList.toggle("self-mode", mode === "self");
+    document.querySelectorAll(".wm-btn").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-wm") === mode);
+    });
+    var hint = $("wmHint");
+    if (hint) {
+      hint.textContent = mode === "self"
+        ? "你自己一路写下去；AI 只在左边帮你找参考文章"
+        : "AI 拟大纲、写正文；你随时提要求改稿";
+    }
+    if (mode === "self") enterSelf();
+    else leaveSelf();
+  }
+
+  /* 进入我来写：把现有正文带进横线纸；没有就留空 */
+  function enterSelf() {
+    var api = window.WY_SELFWRITE;
+    if (!api) return;
+    var d = api.get();
+    var title = $("lpTitle"), lines = $("lpLines");
+    if (title && !title.value) title.value = d.title || "";
+    if (lines && !lines.innerText.trim() && d.body) {
+      lines.innerText = d.body;
+      lastDraft = d.body;
+    }
+    updateCount();
+  }
+
+  /* 离开我来写：把横线纸内容写回稿纸，避免切换丢内容 */
+  function leaveSelf() {
+    var api = window.WY_SELFWRITE;
+    if (!api) return;
+    var title = $("lpTitle") ? $("lpTitle").value.trim() : "";
+    var lines = $("lpLines") ? $("lpLines").innerText.replace(/\u00a0/g, " ") : "";
+    if (!lines.trim()) return;
+    if (lines !== lastDraft || title !== (api.get().title || "")) {
+      api.set(title, lines);
+      lastDraft = lines;
+    }
+  }
+
+  function toast(msg) {
+    var tip = $("libTip");
+    if (tip) tip.textContent = msg;
+  }
+
+  function renderList() {
+    var box = $("libList"), empty = $("libEmpty");
+    if (!box) return;
+    box.textContent = "";
+    if (!items.length) {
+      if (empty) empty.hidden = false;
+      return;
+    }
+    if (empty) empty.hidden = true;
+    items.forEach(function (it, idx) {
+      var card = document.createElement("div");
+      card.className = "lib-card";
+      card.setAttribute("data-idx", String(idx));
+      card.setAttribute("role", "button");
+      card.setAttribute("tabindex", "0");
+
+      var top = document.createElement("div");
+      top.className = "lib-card-top";
+      var title = document.createElement("span");
+      title.className = "lib-card-title";
+      title.textContent = it.title || "无题";
+      var board = document.createElement("span");
+      board.className = "lib-card-board";
+      board.textContent = (it.board || "作文") + " · " + (it.wordCount || count(it.body)) + " 字";
+      top.appendChild(title);
+      top.appendChild(board);
+      card.appendChild(top);
+
+      var why = document.createElement("div");
+      why.className = "lib-card-why";
+      why.textContent = it.why || "";
+      card.appendChild(why);
+
+      var ex = document.createElement("div");
+      ex.className = "lib-card-excerpt";
+      ex.textContent = it.excerpt || "";
+      card.appendChild(ex);
+
+      var open = function () { openDetail(idx); };
+      card.addEventListener("click", open);
+      card.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+      });
+      box.appendChild(card);
+    });
+  }
+
+  function openDetail(idx) {
+    var it = items[idx];
+    if (!it) return;
+    var box = $("libDetail");
+    if (!box) return;
+    $("ldTitle").textContent = it.title || "无题";
+    $("ldMeta").textContent = (it.board || "作文") + " · " + (it.wordCount || count(it.body)) + " 字" +
+      (it.why ? " · " + it.why : "");
+    $("ldBody").textContent = it.body || "";
+    box.hidden = false;
+    /* 下一帧再加 class，保证 transition 生效 */
+    requestAnimationFrame(function () { box.classList.add("open"); });
+    document.querySelectorAll(".lib-card").forEach(function (c) {
+      c.classList.toggle("active", Number(c.getAttribute("data-idx")) === idx);
+    });
+  }
+
+  function closeDetail() {
+    var box = $("libDetail");
+    if (!box || box.hidden) return;
+    box.classList.remove("open");
+    setTimeout(function () { box.hidden = true; }, 300);
+  }
+
+  async function findMaterial() {
+    if (suggestBusy) return;
+    var token = authToken();
+    if (!token) {
+      if (window.WY_AUTH) window.WY_AUTH.open("login");
+      toast("先登录，才能从你的旧作文里找素材。");
+      return;
+    }
+    var api = window.WY_SELFWRITE;
+    var topic = ((api && api.get().topic) || ($("lpTitle") && $("lpTitle").value) || "").trim();
+    var draft = ($("lpLines") && $("lpLines").innerText) || "";
+    if (!topic) {
+      var first = String(draft).split(/[\n。！？]/)[0].slice(0, 30);
+      topic = first || "我的作文";
+    }
+    suggestBusy = true;
+    var btn = $("findMaterialBtn");
+    if (btn) { btn.disabled = true; btn.textContent = "找素材中…"; }
+    toast("正在从你写过的作文里找能参考的文章…");
+    try {
+      var res = await fetch(apiBase() + "/api/essays/suggest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify({ topic: topic, draft: String(draft).slice(0, 800) })
+      });
+      var txt = await res.text();
+      var j;
+      try { j = JSON.parse(txt); } catch (e) { throw new Error("返回看不懂，稍后再试"); }
+      if (!res.ok || !j.ok) throw new Error((j && j.error) || "找素材没成");
+      if (j.credits != null && window.WY_AUTH && window.WY_AUTH.refreshCredits) window.WY_AUTH.refreshCredits();
+      if (j.matched === false) {
+        items = [];
+        renderList();
+        toast(j.reason || "暂时没找到能参考的文章。");
+        return;
+      }
+      items = Array.isArray(j.items) ? j.items.slice(0, 5) : [];
+      renderList();
+      toast(items.length ? ("找到 " + items.length + " 篇可参考的文章，点卡片看全文。") : "这次没找到合适的文章。");
+    } catch (e) {
+      toast((e && e.message) || "找素材没成，稍后再点一次。");
+    } finally {
+      suggestBusy = false;
+      if (btn) { btn.disabled = false; btn.textContent = "找素材"; }
+    }
+  }
+
+  function finishWriting() {
+    var api = window.WY_SELFWRITE;
+    if (!api) return;
+    var title = $("lpTitle") ? $("lpTitle").value.trim() : "";
+    var lines = $("lpLines") ? $("lpLines").innerText.replace(/\u00a0/g, " ") : "";
+    if (count(lines) < 20) {
+      toast("再写几句吧，至少 20 字再交给 AI。");
+      return;
+    }
+    api.set(title, lines);
+    lastDraft = lines;
+    /* 切回 AI 写作，稿纸显示刚写的正文 */
+    setMode("ai");
+    var tabs = document.querySelectorAll(".doc-tab");
+    for (var i = 0; i < tabs.length; i++) {
+      if (tabs[i].getAttribute("data-pane") === "paper") { tabs[i].click(); break; }
+    }
+    toast("写好了。现在可以点「AI 评分」看分数和热力图。");
+  }
+
+  function init() {
+    grid = $("studioGrid");
+    document.querySelectorAll(".wm-btn").forEach(function (b) {
+      b.addEventListener("click", function () { setMode(b.getAttribute("data-wm")); });
+    });
+    var lines = $("lpLines");
+    if (lines) {
+      lines.addEventListener("input", function () { updateCount(); });
+    }
+    var f = $("findMaterialBtn");
+    if (f) f.addEventListener("click", findMaterial);
+    var fin = $("finishWritingBtn");
+    if (fin) fin.addEventListener("click", finishWriting);
+    var close = $("ldClose");
+    if (close) close.addEventListener("click", closeDetail);
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") closeDetail();
+    });
+    updateCount();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+
+  window.WY_SELFWRITE_UI = { setMode: setMode, openDetail: openDetail };
+})();

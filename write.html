@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="assets/css/theme.css?v=20261116Q">
 <link rel="stylesheet" href="assets/css/motion.css?v=20261128I">
 <link rel="stylesheet" href="assets/css/heat-score.css?v=20261205F">
+<link rel="stylesheet" href="assets/css/self-write.css?v=20261205A">
 </head>
 <body>
 
@@ -280,8 +281,17 @@
       </button>
     </section>
 
-    <div class="studio-grid">
+    <!-- 写作方式切换：AI 写作 / 我来写 -->
+    <div class="writing-mode-bar" id="writingModeBar">
+      <button type="button" class="wm-btn active" data-wm="ai">AI 写作</button>
+      <button type="button" class="wm-btn" data-wm="self">我来写</button>
+      <span class="wm-hint" id="wmHint">AI 拟大纲、写正文；你随时提要求改稿</span>
+    </div>
+
+    <div class="studio-grid" id="studioGrid">
       <div class="studio-left">
+        <!-- 聊天 / 素材库 共用一个滑道，切换时横向滑动 -->
+        <div class="left-slider" id="leftSlider">
         <div class="chat-panel">
           <div class="chat-list" id="contextList">
             <div class="context-empty" id="contextEmpty">先让 AI 拟大纲，改满意了再写正文。之后提修改要求，AI 会从头重写一版完整新稿。</div>
@@ -315,9 +325,36 @@
             </div>
           </div>
         </div>
+
+        <!-- 素材库：AI 从旧作文里找到的文章，点卡片在右栏看全文 -->
+        <div class="lib-panel" id="libPanel">
+          <div class="lib-head">
+            <strong>文章素材库</strong>
+            <button class="btn btn-primary lib-find" id="findMaterialBtn" type="button">找素材</button>
+          </div>
+          <p class="lib-tip" id="libTip">按你正在写的题目，从自己写过的作文里找能参考的文章。点一条看全文。</p>
+          <div class="lib-list" id="libList"></div>
+          <p class="drawer-empty" id="libEmpty">还没有素材。写个开头，点「找素材」。</p>
+        </div>
+        </div><!-- /left-slider -->
       </div>
 
       <div class="studio-right">
+        <!-- 横线信纸：我来写模式专用 -->
+        <div class="lined-paper" id="linedPaper">
+          <div class="lp-head">
+            <input class="lp-title" id="lpTitle" type="text" maxlength="80" placeholder="给作文起个标题">
+            <span class="lp-count" id="lpCount">0 字</span>
+          </div>
+          <div class="lp-lines" id="lpLines" contenteditable="true" spellcheck="false"
+               data-placeholder="从这里一直写下去。想找参考文章，点左边「找素材」。"></div>
+          <div class="lp-foot">
+            <span class="lp-tip">你自己写，AI 只在左边找素材，不插话、不改字</span>
+            <button class="btn btn-primary" id="finishWritingBtn" type="button">写完，交给 AI 评分</button>
+          </div>
+        </div>
+
+        <div class="doc-wrap" id="docWrap">
         <div class="doc-wrap">
           <div class="doc-tabs" id="docTabs">
             <button type="button" class="doc-tab active" data-pane="outline">大纲</button>
@@ -485,6 +522,16 @@
       </div>
     </aside>
 
+    <!-- 素材详情：点文章卡片后从右滑出，只读全文，不进正文 -->
+    <aside class="lib-detail" id="libDetail" aria-label="素材详情" hidden>
+      <div class="ld-head">
+        <strong id="ldTitle">文章详情</strong>
+        <button class="drawer-close" id="ldClose" type="button" aria-label="关闭详情">收起</button>
+      </div>
+      <div class="ld-meta" id="ldMeta"></div>
+      <div class="ld-body" id="ldBody"></div>
+    </aside>
+
   </section>
 
 </main>
@@ -586,7 +633,8 @@
 <script src="assets/js/poster.js?v=20261116N"></script>
 <script src="assets/js/quotes-store.js?v=20261116A"></script>
 <script src="assets/js/heat-score.js?v=20261205H"></script>
-<script src="assets/js/write-v3.js?v=20261205D"></script>
+<script src="assets/js/write-self.js?v=20261205A"></script>
+<script src="assets/js/self-write.js?v=20261205A"></script>
 <script src="assets/js/auth.js?v=20261116P"></script>
 <script src="assets/js/terms.js?v=20261128H"></script>
 <script src="assets/js/motion.js?v=20261128I"></script>
