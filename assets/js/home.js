@@ -725,6 +725,7 @@
       case "credits": location.href = "credits.html"; break;
       case "password": setView("account"); clickLater("appPassword"); break;
       case "teacher": location.href = "teacher.html"; break;
+      case "memread": location.href = "memory-read.html"; break;
       case "logout":
         if (window.confirm("确定退出登录？")) { setView("account"); clickLater("appLogout"); }
         break;

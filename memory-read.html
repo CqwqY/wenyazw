@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/img/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="assets/img/wenya-icon.svg">
+<meta name="theme-color" content="#123F2C">
+<title>记忆文章 · 读进去，记下来 - 文芽作文</title>
+<meta name="description" content="把好文章存下来，逐段朗读、深度读文、片段仿写与默写，全程有 AI 陪着学。">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/lxgw-wenkai-webfont/1.6.0/lxgwwenkai-regular.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/lxgw-wenkai-webfont/1.6.0/lxgwwenkai-bold.css">
+<link rel="stylesheet" href="assets/css/style.css?v=20261116O">
+<link rel="stylesheet" href="assets/css/mobile.css?v=20261116S">
+<link rel="stylesheet" href="assets/css/theme.css?v=20261116Q">
+<link rel="stylesheet" href="assets/css/motion.css?v=20261128I">
+<link rel="stylesheet" href="assets/css/memory-read.css?v=20261205A">
+</head>
+<body class="mr-body">
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <img class="brand-mark" src="assets/img/wenya-icon.svg" alt="文芽作文" width="30" height="30">
+      <span>文芽作文</span>
+    </a>
+    <div class="account-area" id="accountArea"></div>
+  </div>
+</header>
+
+<main class="wrap mr-main">
+
+  <div class="tool-head mr-head">
+    <div>
+      <h1>记忆文章<span class="badge-new">读进去，记下来</span></h1>
+      <p>把值得反复读的文章存下来：逐段朗读、拆开看写法、挑片段仿写默写，AI 全程陪着。</p>
+    </div>
+    <a class="btn btn-ghost" href="index.html">返回主界面</a>
+  </div>
+
+  <div class="mr-gate" id="mrGate">
+    <strong>登录后才能用。</strong>文章按账号存云端，换设备接着读。
+    <button class="btn btn-primary" id="mrGateLogin" type="button">登录 / 注册</button>
+  </div>
+
+  <div class="mr-grid" id="mrGrid" hidden>
+
+    <!-- 左：文章库 -->
+    <aside class="mr-col mr-lib">
+      <div class="mr-panel">
+        <div class="mr-panel-head">
+          <h2>我的文章</h2>
+          <span class="mr-count" id="mrCount"></span>
+        </div>
+        <div class="mr-lib-actions">
+          <button class="btn btn-primary mr-add" id="mrAdd" type="button">+ 添加文章</button>
+        </div>
+        <div class="mr-hint">可粘贴录入，或从已有作文里挑一篇。</div>
+        <div class="mr-list" id="mrList"></div>
+      </div>
+    </aside>
+
+    <!-- 中：阅读 / 练习 -->
+    <section class="mr-col mr-center">
+      <div class="mr-empty" id="mrEmpty">
+        <div class="mr-empty-mark">读</div>
+        <h2>先存一篇文章</h2>
+        <p>贴一篇范文、把自己的作文存进来，或从作文列表里挑一篇。存好后就能听、能拆、能练。</p>
+        <button class="btn btn-primary" id="mrEmptyAdd" type="button">添加第一篇文章</button>
+      </div>
+
+      <div class="mr-reader" id="mrReader" hidden>
+        <div class="mr-reader-head">
+          <div class="mr-reader-title">
+            <h2 id="mrTitle">无题</h2>
+            <div class="mr-reader-meta" id="mrMeta"></div>
+          </div>
+          <div class="mr-reader-ops">
+            <button class="btn-outline" id="mrEditBtn" type="button">编辑</button>
+            <button class="btn-outline" id="mrDeleteBtn" type="button">删除</button>
+          </div>
+        </div>
+
+        <div class="mr-tabs" id="mrTabs" role="tablist">
+          <button class="mr-tab is-on" data-tab="read" type="button" role="tab">朗读</button>
+          <button class="mr-tab" data-tab="guide" type="button" role="tab">深度读文</button>
+          <button class="mr-tab" data-tab="practice" type="button" role="tab">仿写默写</button>
+        </div>
+
+        <!-- 朗读 -->
+        <div class="mr-pane" id="mrPaneRead">
+          <div class="mr-audio">
+            <div class="mr-audio-left">
+              <button class="mr-play" id="mrPlay" type="button" aria-label="播放">▶</button>
+              <button class="btn-outline" id="mrStop" type="button">停止</button>
+            </div>
+            <div class="mr-audio-right">
+              <label class="mr-rate">语速
+                <select class="input" id="mrRate">
+                  <option value="0.75">慢</option>
+                  <option value="0.9" selected>稍慢</option>
+                  <option value="1">正常</option>
+                  <option value="1.15">稍快</option>
+                </select>
+              </label>
+              <label class="mr-voice-label">声音
+                <select class="input" id="mrVoice"></select>
+              </label>
+            </div>
+          </div>
+          <div class="mr-audio-note" id="mrAudioNote">点段落也能从那里开始读。浏览器朗读，不额外扣分。</div>
+          <article class="mr-article" id="mrArticle"></article>
+        </div>
+
+        <!-- 深度读文 -->
+        <div class="mr-pane" id="mrPaneGuide" hidden>
+          <div class="mr-pane-head">
+            <div>
+              <h3>把文章拆开看</h3>
+              <p>逐段讲清写了什么、怎么写的、能学什么。按实际用量扣积分。</p>
+            </div>
+            <button class="btn btn-primary" id="mrGuideBtn" type="button">让 AI 深读</button>
+          </div>
+          <div class="mr-status" id="mrGuideStatus"></div>
+          <div class="mr-guide" id="mrGuide"></div>
+        </div>
+
+        <!-- 仿写默写 -->
+        <div class="mr-pane" id="mrPanePractice" hidden>
+          <div class="mr-pane-head">
+            <div>
+              <h3>挑片段，下水练</h3>
+              <p>AI 从原文挑值得学的片段；默写补空，仿写照着写法写自己的事。批改按实际用量扣积分。</p>
+            </div>
+            <button class="btn btn-primary" id="mrFragBtn" type="button">挑片段</button>
+          </div>
+          <div class="mr-status" id="mrFragStatus"></div>
+          <div class="mr-frags" id="mrFrags"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右：AI 陪同 -->
+    <aside class="mr-col mr-chat">
+      <div class="mr-panel mr-chat-panel">
+        <div class="mr-panel-head">
+          <h2>AI 陪读</h2>
+          <span class="mr-online">在</span>
+        </div>
+        <div class="mr-chat-body" id="mrChatBody">
+          <div class="mr-bubble ai">读哪一句不懂、想知道怎么写，直接问。我会指着原文讲。</div>
+        </div>
+        <div class="mr-chat-quick" id="mrChatQuick">
+          <button type="button" data-q="这段好在哪？">这段好在哪？</button>
+          <button type="button" data-q="我能学走什么？">我能学走什么？</button>
+          <button type="button" data-q="这个写法怎么用到我的作文里？">怎么用到我的作文里？</button>
+        </div>
+        <form class="mr-chat-form" id="mrChatForm">
+          <textarea class="input" id="mrChatInput" rows="2" maxlength="600" placeholder="问点什么…"></textarea>
+          <button class="btn btn-primary" id="mrChatSend" type="submit">问</button>
+        </form>
+        <div class="mr-chat-note">回答按实际用量扣积分 · 失败不收费</div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<!-- 添加 / 编辑文章弹层 -->
+<div class="mr-mask" id="mrModal" hidden>
+  <div class="mr-modal" role="dialog" aria-modal="true" aria-labelledby="mrModalTitle">
+    <div class="mr-modal-head">
+      <h2 id="mrModalTitle">添加文章</h2>
+      <button class="mr-x" id="mrModalClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="mr-modal-body">
+      <div class="mr-from">
+        <button class="mr-from-tab is-on" data-from="paste" type="button">粘贴录入</button>
+        <button class="mr-from-tab" data-from="file" type="button">选 txt 文件</button>
+        <button class="mr-from-tab" data-from="essay" type="button">从已有作文挑</button>
+      </div>
+
+      <div class="mr-from-pane" id="mrFromPaste">
+        <label class="mr-field"><span>标题</span><input class="input" id="mrFormTitle" maxlength="120" placeholder="给这篇文章起个名"></label>
+        <label class="mr-field"><span>正文</span><textarea class="input" id="mrFormBody" rows="12" maxlength="60000" placeholder="把文章贴进来，段落之间空一行"></textarea></label>
+      </div>
+
+      <div class="mr-from-pane" id="mrFromFile" hidden>
+        <label class="mr-file-drop" id="mrFileDrop">
+          <input type="file" id="mrFileInput" accept=".txt,text/plain" hidden>
+          <span class="mr-file-ico">txt</span>
+          <strong>点这里选一个 txt 文件</strong>
+          <span>标题取文件名，正文读文件内容</span>
+        </label>
+        <label class="mr-field"><span>标题（可不改）</span><input class="input" id="mrFileTitle" maxlength="120"></label>
+        <div class="mr-status" id="mrFileStatus"></div>
+      </div>
+
+      <div class="mr-from-pane" id="mrFromEssay" hidden>
+        <div class="mr-status" id="mrEssayStatus">正在取作文列表…</div>
+        <div class="mr-essay-list" id="mrEssayList"></div>
+      </div>
+
+      <label class="mr-field"><span>备注（可选）</span><input class="input" id="mrFormNote" maxlength="300" placeholder="比如：这篇的细节写法想学"></label>
+      <div class="mr-status" id="mrSaveStatus"></div>
+    </div>
+    <div class="mr-modal-foot">
+      <button class="btn btn-ghost" id="mrModalCancel" type="button">取消</button>
+      <button class="btn btn-primary" id="mrSave" type="button">存进文章库</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/auth.js?v=20261129A"></script>
+<script src="assets/js/memory-read.js?v=20261205A"></script>
+</body>
+</html>
