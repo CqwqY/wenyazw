@@ -3870,9 +3870,9 @@
      最终回答（讨论结论 / 评分结果）不走这里，直接普通气泡常显。 */
 
   var STEP_ACTION = {
-    "评卷甲": "讨论 · 甲", "评卷乙": "讨论 · 乙",
-    "甲·改法": "讨论 · 甲定改法", "乙·挑方案": "讨论 · 乙挑方案", "甲·定改法": "讨论 · 甲定改法",
-    "讨论": "讨论", "改稿": "改稿",
+    "评卷甲": "AI 评改", "评卷乙": "复核",
+    "甲·改法": "出改法", "乙·挑方案": "挑方案", "甲·定改法": "定改法",
+    "讨论": "评改", "改稿": "改稿",
     "大纲助教": "列提纲",
     "讲评老师": "讲评",
     "文芽": "写作",
@@ -4469,7 +4469,7 @@
 
   var TASK_PURPOSE = {
     essay: "生成作文", rewrite: "改稿", outline: "拟大纲", outlineEdit: "改大纲",
-    explain: "讲评", criticA: "讨论·主评", criticB: "讨论·复核", criticAReply: "讨论·定稿", score: "AI 评分",
+    explain: "讲评", criticA: "AI 评改", criticB: "复核", criticAReply: "定稿", score: "AI 评分",
     spotEdit: "局部改稿"
   };
 
@@ -6813,6 +6813,53 @@
 
   /* 讨论入口：手动点按钮跟学生直接说话走同一条流程。
      userReq 是这一轮学生说的话（可为空），opts.fromChat 表示从对话框触发，不抢抽屉。 */
+  /* 单 AI 评改：一次调用拿评分 + 逐句评语，作者要求改时才重写一次。
+     没有甲乙互挑，AI 只听作者那句话。 */
+  async function runCriticSingle(userReq) {
+    runningAsk = trim(userReq || "");
+    var wantsEdit = askWantsEdit(runningAsk);
+    var b = addAssistantBubble("AI 评改", { noMask: true });
+    b.textContent = wantsEdit
+      ? "正在看你写的那句话，顺手把这一版评一遍…"
+      : "正在按评分标准打分，并逐句判好坏…";
+    var runOwnedOne = runOwn("评改中");
+    try {
+      var raw = await fetchAnnotation("criticA", criticVars());
+      var review = parseCriticJSON(raw);
+      showCriticReview(review);
+      b.textContent = (review.overall || "评好了") +
+        "（" + criticItems.length + " 句评语 · " + criticScores.length + " 份评分）" +
+        (wantsEdit ? " 现在按你说的改。" : " 想改就在下面说一句。");
+      if (!wantsEdit) {
+        setDocHint("AI 评改完成 · 分数与评语已出");
+        if (els.criticStat) els.criticStat.textContent = review.overall || "评改完成";
+        return;
+      }
+      /* 作者明确要改：他原话就是命令，评语里判「坏」的条目作补充 */
+      criticItems.forEach(function (it) {
+        if (it.verdict === "坏" && it.settled !== false && !it.soft) it.agreed = "yes";
+      });
+      var req = criticReqText("小改", { action: "小改" }, runningAsk);
+      if (!req) { setDocHint("没拼出修改要求，稿子不动"); return; }
+      b.textContent += " 正在按你的要求重写这一版…";
+      var ok = await rewriteEssay(req, {
+        silentBubble: true, small: true,
+        versionLabel: "AI 评改 · 按作者要求",
+        versionScore: criticScoresSummary(), minRatio: 0.6
+      });
+      if (!ok) { setDocHint("改稿没成，评语还在"); return; }
+      var after = await scoreQuiet();
+      if (after.length) { criticScores = after; renderCriticScores(); }
+      setDocHint("AI 评改完成 · 已按你的要求改稿并重新评分");
+      if (els.criticStat) els.criticStat.textContent = "已按你的要求改稿并重新评分";
+    } catch (e) {
+      b.textContent = "评改没成：" + ((e && e.message) || "未知错误");
+      setDocHint("评改失败");
+    } finally {
+      runOwnedOne();
+    }
+  }
+
   async function runCritic(userReq, opts) {
     opts = opts || {};
     var     fromChat = !!opts.fromChat;
@@ -6825,33 +6872,27 @@
       var needLogin = (c.preset === "site");
       setDrawer(true, "critic");
       els.criticStat.textContent = needLogin
-        ? "请先登录再讨论（站内模型需要登录后消耗积分）。"
+        ? "请先登录再评改（站内模型需要登录后消耗积分）。"
         : "接口未配置：先回工作台填好 Base URL / API Key / 模型名。";
       setDocHint(needLogin ? "请先登录" : "请先配置接口");
       runningAsk = "";
       return;
     }
 
-    els.criticStat.textContent = debateRounds > 0 ? "讨论中：甲方先评分…" : "正在打分并逐句判…";
+    els.criticStat.textContent = "正在打分并逐句判…";
     if (els.criticList) els.criticList.innerHTML = "";
     if (els.criticScore) { els.criticScore.innerHTML = ""; els.criticScore.hidden = true; }
     criticItems = [];
     criticScores = [];
     heat = null;
-    // 从对话框触发时抽屉不抢镜：讨论过程本来就摆在对话里，抽屉只点个红点
+    // 从对话框触发时抽屉不抢镜：过程摆在对话里，抽屉只点个红点
     if (!fromChat) setDrawer(true, "critic");
     else if (els.drawerDotCritic) els.drawerDotCritic.hidden = false;
     syncCriticDock(true);            // 正在打分也要看得见，别只留空态
     switchPane("paper");
     syncCriticDock(true);
-    if (debateRounds > 0) {
-      try { await runCriticDebate(); }
-      finally { runningAsk = ""; }
-      return;
-    }
-    // 轮数填 0：只评分，不讨论也不改稿
-    runningAsk = "";
-    await scoreOnce({});
+    try { await runCriticSingle(runningAsk); }
+    finally { runningAsk = ""; }
   }
 
   /* ---------------- 输出操作 ---------------- */
