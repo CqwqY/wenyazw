@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="assets/css/theme.css?v=20261116Q">
 <link rel="stylesheet" href="assets/css/motion.css?v=20261128I">
 <link rel="stylesheet" href="assets/css/heat-score.css?v=20261205F">
-<link rel="stylesheet" href="assets/css/self-write3.css?v=20261205C">
+<link rel="stylesheet" href="assets/css/self-write4.css?v=20261205D">
 </head>
 <body>
 
@@ -334,13 +334,13 @@
           </div>
         </div>
 
-        <!-- 素材库：AI 从旧作文里找到的文章，点卡片在右栏看全文 -->
+        <!-- 素材库：联网搜到的真实文章，点卡片看摘要与原文链接 -->
         <div class="lib-panel" id="libPanel">
           <div class="lib-head">
             <strong>文章素材库</strong>
             <button class="btn btn-primary lib-find" id="findMaterialBtn" type="button">找素材</button>
           </div>
-          <p class="lib-tip" id="libTip">按你正在写的题目，从自己写过的作文里找能参考的文章。点一条看全文。</p>
+          <p class="lib-tip" id="libTip">按你正在写的题目联网搜真实文章，看标题和摘要学写法；点开详情可跳原文。</p>
           <div class="lib-list" id="libList"></div>
           <p class="drawer-empty" id="libEmpty">还没有素材。写个开头，点「找素材」。</p>
         </div>
@@ -538,6 +538,10 @@
       </div>
       <div class="ld-meta" id="ldMeta"></div>
       <div class="ld-body" id="ldBody"></div>
+      <div class="ld-foot">
+        <a class="btn btn-primary" id="ldLink" href="#" target="_blank" rel="noopener noreferrer" hidden>打开原文</a>
+        <span class="ld-note">只做写法参考，请勿照搬提交</span>
+      </div>
     </aside>
 
   </section>
@@ -642,7 +646,7 @@
 <script src="assets/js/quotes-store.js?v=20261116A"></script>
 <script src="assets/js/heat-score.js?v=20261205H"></script>
 <script src="assets/js/write-self3.js?v=20261205C"></script>
-<script src="assets/js/self-write3.js?v=20261205C"></script>
+<script src="assets/js/self-write4.js?v=20261205D"></script>
 <script src="assets/js/auth.js?v=20261116P"></script>
 <script src="assets/js/terms.js?v=20261128H"></script>
 <script src="assets/js/motion.js?v=20261128I"></script>
