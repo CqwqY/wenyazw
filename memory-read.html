@@ -12,11 +12,12 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/lxgw-wenkai-webfont/1.6.0/lxgwwenkai-bold.css">
 <link rel="stylesheet" href="assets/css/style.css?v=20261116O">
 <link rel="stylesheet" href="assets/css/write.css?v=20261116AH">
+<link rel="stylesheet" href="assets/css/write2.css?v=20261205C">
 <link rel="stylesheet" href="assets/css/mobile.css?v=20261116S">
 <link rel="stylesheet" href="assets/css/theme.css?v=20261116Q">
 <link rel="stylesheet" href="assets/css/motion.css?v=20261128I">
 <link rel="stylesheet" href="assets/css/memory.css?v=20261122B">
-<link rel="stylesheet" href="assets/css/memory-read4.css?v=20261205D">
+<link rel="stylesheet" href="assets/css/memory-read5.css?v=20261205E">
 </head>
 <body class="mr-body">
 
@@ -30,15 +31,7 @@
   </div>
 </header>
 
-<main class="wrap mr-main">
-
-  <div class="tool-head mr-head">
-    <div>
-      <h1>记忆文章<span class="badge-new">读进去，记下来</span></h1>
-      <p>把值得反复读的文章存下来：逐段朗读、拆开看写法、挑片段仿写默写，AI 全程陪着。</p>
-    </div>
-    <a class="btn btn-ghost" href="index.html">返回主界面</a>
-  </div>
+<main class="wrap mr-main mr-studio">
 
   <div class="mr-gate" id="mrGate">
     <strong>登录后才能用。</strong>文章按账号存云端，换设备接着读。
@@ -47,21 +40,53 @@
 
   <div class="mr-app" id="mrGrid" hidden>
 
-    <div class="mr-topbar">
-      <div class="mr-topbar-left">
-        <button class="mr-top-btn" id="mrLibBtn" type="button">文章库</button>
-        <span class="mr-top-title" id="mrTopTitle">还没选文章</span>
+    <!-- 与写作台同构：深绿工具条 -->
+    <div class="studio-top mr-top">
+      <button class="btn-outline" id="backBtn" type="button">← 返回主界面</button>
+      <div class="studio-meta">
+        <strong>记忆文章</strong>
+        <span id="mrTopTitle">还没选文章</span>
       </div>
-      <div class="mr-topbar-right">
-        <button class="mr-top-btn" id="mrEditBtn" type="button" hidden>编辑</button>
-        <button class="mr-top-btn" id="mrDeleteBtn" type="button" hidden>删除</button>
-        <button class="mr-top-btn is-on" id="mrChatBtn" type="button">AI 陪读</button>
+      <div class="studio-tools">
+        <button class="btn-outline" id="mrEditBtn" type="button" hidden>编辑</button>
+        <button class="btn-outline" id="mrDeleteBtn" type="button" hidden>删除</button>
       </div>
     </div>
 
-    <div class="mr-work">
-      <!-- 主舞台：文稿纸 -->
-      <section class="mr-stage">
+    <!-- 左对话 / 右稿纸 -->
+    <div class="studio-grid mr-grid2">
+
+      <div class="studio-left">
+        <div class="chat-panel mr-left-panel">
+          <div class="mr-left-tabs">
+            <button type="button" class="wm-btn active" data-pane="chat">AI 陪读</button>
+            <button type="button" class="wm-btn" data-pane="lib">文章库</button>
+          </div>
+          <div class="chat-list" id="mrChatPane">
+            <div class="mr-bubble ai" id="mrChatWelcome">读哪一句不懂、想知道怎么写，直接问。我会指着原文讲。</div>
+            <div id="mrChatBody"></div>
+          </div>
+          <div class="mr-lib-pane" id="mrLibPane" hidden>
+            <button class="btn btn-primary mr-add" id="mrAdd" type="button">+ 添加文章</button>
+            <div class="mr-list" id="mrList"></div>
+            <span class="mr-count" id="mrCount"></span>
+          </div>
+          <div class="chat-foot" id="mrChatFoot">
+            <div class="mr-chat-quick" id="mrChatQuick">
+              <button type="button" data-q="这段好在哪？">这段好在哪？</button>
+              <button type="button" data-q="我能学走什么？">我能学走什么？</button>
+              <button type="button" data-q="这个写法怎么用到我的作文里？">怎么用到我的作文里？</button>
+            </div>
+            <form class="mr-chat-form" id="mrChatForm">
+              <textarea class="input" id="mrChatInput" rows="2" maxlength="600" placeholder="问点什么…"></textarea>
+              <button class="btn btn-primary" id="mrChatSend" type="submit">问</button>
+            </form>
+            <div class="mr-chat-note">按实际用量扣积分 · 失败不收费</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="studio-right">
         <div class="mr-empty" id="mrEmpty">
           <div class="mr-empty-mark">读</div>
           <h2>先存一篇文章</h2>
@@ -76,7 +101,6 @@
             <button class="mr-tab" data-tab="practice" type="button" role="tab">仿写默写</button>
           </div>
 
-          <!-- 朗读：横线文稿纸 -->
           <div class="mr-pane" id="mrPaneRead">
             <div class="mr-audio">
               <div class="mr-audio-left">
@@ -101,7 +125,6 @@
             <div class="lp-lines mr-paper" id="mrArticle"></div>
           </div>
 
-          <!-- 深度读文 -->
           <div class="mr-pane" id="mrPaneGuide" hidden>
             <div class="mr-pane-head">
               <div>
@@ -114,7 +137,6 @@
             <div class="mr-guide" id="mrGuide"></div>
           </div>
 
-          <!-- 仿写默写 -->
           <div class="mr-pane" id="mrPanePractice" hidden>
             <div class="mr-pane-head">
               <div>
@@ -127,38 +149,7 @@
             <div class="mr-frags" id="mrFrags"></div>
           </div>
         </div>
-      </section>
-
-      <!-- 文章库抽屉 -->
-      <aside class="mr-drawer mr-lib" id="mrLib" hidden>
-        <div class="mr-panel-head">
-          <h2>我的文章</h2>
-          <span class="mr-count" id="mrCount"></span>
-        </div>
-        <button class="btn btn-primary mr-add" id="mrAdd" type="button">+ 添加文章</button>
-        <div class="mr-list" id="mrList"></div>
-      </aside>
-
-      <!-- AI 陪读抽屉 -->
-      <aside class="mr-drawer mr-chat" id="mrChat" hidden>
-        <div class="mr-panel-head">
-          <h2>AI 陪读</h2>
-          <span class="mr-online">在</span>
-        </div>
-        <div class="mr-chat-body" id="mrChatBody">
-          <div class="mr-bubble ai">读哪一句不懂、想知道怎么写，直接问。我会指着原文讲。</div>
-        </div>
-        <div class="mr-chat-quick" id="mrChatQuick">
-          <button type="button" data-q="这段好在哪？">这段好在哪？</button>
-          <button type="button" data-q="我能学走什么？">我能学走什么？</button>
-          <button type="button" data-q="这个写法怎么用到我的作文里？">怎么用到我的作文里？</button>
-        </div>
-        <form class="mr-chat-form" id="mrChatForm">
-          <textarea class="input" id="mrChatInput" rows="2" maxlength="600" placeholder="问点什么…"></textarea>
-          <button class="btn btn-primary" id="mrChatSend" type="submit">问</button>
-        </form>
-        <div class="mr-chat-note">按实际用量扣积分 · 失败不收费</div>
-      </aside>
+      </div>
     </div>
   </div>
 </main>
@@ -349,6 +340,6 @@
 
 <script src="assets/js/auth.js?v=20261129A"></script>
 <script src="assets/js/terms.js?v=20261128H"></script>
-<script src="assets/js/memory-read3.js?v=20261205B"></script>
+<script src="assets/js/memory-read4.js?v=20261205C"></script>
 </body>
 </html>
