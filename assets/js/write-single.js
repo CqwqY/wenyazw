@@ -6813,48 +6813,34 @@
 
   /* 讨论入口：手动点按钮跟学生直接说话走同一条流程。
      userReq 是这一轮学生说的话（可为空），opts.fromChat 表示从对话框触发，不抢抽屉。 */
-  /* 单 AI 评改：一次调用拿评分 + 逐句评语，作者要求改时才重写一次。
-     没有甲乙互挑，AI 只听作者那句话。 */
-  async function runCriticSingle(userReq) {
+  /* 聊天里说一句，AI 直接动手改：不评分、不逐句评语。
+     原话就是命令，服务端 rewrite 任务自带「只动你点到的地方」护栏。 */
+  async function runDirectEdit(userReq) {
     runningAsk = trim(userReq || "");
-    var wantsEdit = askWantsEdit(runningAsk);
-    var b = addAssistantBubble("AI 评改", { noMask: true });
-    b.textContent = wantsEdit
-      ? "正在看你写的那句话，顺手把这一版评一遍…"
-      : "正在按评分标准打分，并逐句判好坏…";
-    var runOwnedOne = runOwn("评改中");
+    if (!runningAsk) { setPaperHint("先写下要改成什么。"); return; }
+    var b = addAssistantBubble("AI 改稿", { noMask: true });
+    b.textContent = "正在按你说的改：" + runningAsk.slice(0, 24) + "…";
+    var runOwnedOne = runOwn("改稿中");
     try {
-      var raw = await fetchAnnotation("criticA", criticVars());
-      var review = parseCriticJSON(raw);
-      showCriticReview(review);
-      b.textContent = (review.overall || "评好了") +
-        "（" + criticItems.length + " 句评语 · " + criticScores.length + " 份评分）" +
-        (wantsEdit ? " 现在按你说的改。" : " 想改就在下面说一句。");
-      if (!wantsEdit) {
-        setDocHint("AI 评改完成 · 分数与评语已出");
-        if (els.criticStat) els.criticStat.textContent = review.overall || "评改完成";
-        return;
-      }
-      /* 作者明确要改：他原话就是命令，评语里判「坏」的条目作补充 */
-      criticItems.forEach(function (it) {
-        if (it.verdict === "坏" && it.settled !== false && !it.soft) it.agreed = "yes";
-      });
-      var req = criticReqText("小改", { action: "小改" }, runningAsk);
-      if (!req) { setDocHint("没拼出修改要求，稿子不动"); return; }
-      b.textContent += " 正在按你的要求重写这一版…";
-      var ok = await rewriteEssay(req, {
+      var ok = await rewriteEssay(runningAsk, {
         silentBubble: true, small: true,
-        versionLabel: "AI 评改 · 按作者要求",
+        versionLabel: "AI 按作者要求改稿",
         versionScore: criticScoresSummary(), minRatio: 0.6
       });
-      if (!ok) { setDocHint("改稿没成，评语还在"); return; }
-      var after = await scoreQuiet();
-      if (after.length) { criticScores = after; renderCriticScores(); }
-      setDocHint("AI 评改完成 · 已按你的要求改稿并重新评分");
-      if (els.criticStat) els.criticStat.textContent = "已按你的要求改稿并重新评分";
+      if (!ok) {
+        b.textContent = "这次没改成（稿子已恢复原样），换个说法再试一次。";
+        setDocHint("改稿失败 · 原稿未动");
+        return;
+      }
+      b.textContent = "改好了。改的是你点到的地方，其余尽量保持原样。";
+      setDocHint("AI 已按你的要求改稿");
+      if (els.criticStat) els.criticStat.textContent = "已改稿 · 未重新评分";
+      /* 旧分数对应改前那版，改完就清掉，避免拿旧分看新稿 */
+      criticItems = []; criticScores = []; heat = null;
+      renderCritic();
     } catch (e) {
-      b.textContent = "评改没成：" + ((e && e.message) || "未知错误");
-      setDocHint("评改失败");
+      b.textContent = "改稿没成：" + ((e && e.message) || "未知错误");
+      setDocHint("改稿失败");
     } finally {
       runOwnedOne();
     }
@@ -6872,26 +6858,24 @@
       var needLogin = (c.preset === "site");
       setDrawer(true, "critic");
       els.criticStat.textContent = needLogin
-        ? "请先登录再评改（站内模型需要登录后消耗积分）。"
+        ? "请先登录再改稿（站内模型需要登录后消耗积分）。"
         : "接口未配置：先回工作台填好 Base URL / API Key / 模型名。";
       setDocHint(needLogin ? "请先登录" : "请先配置接口");
       runningAsk = "";
       return;
     }
 
-    els.criticStat.textContent = "正在打分并逐句判…";
+    els.criticStat.textContent = "正在按你的要求改稿…";
     if (els.criticList) els.criticList.innerHTML = "";
     if (els.criticScore) { els.criticScore.innerHTML = ""; els.criticScore.hidden = true; }
     criticItems = [];
     criticScores = [];
     heat = null;
-    // 从对话框触发时抽屉不抢镜：过程摆在对话里，抽屉只点个红点
     if (!fromChat) setDrawer(true, "critic");
-    else if (els.drawerDotCritic) els.drawerDotCritic.hidden = false;
     syncCriticDock(true);            // 正在打分也要看得见，别只留空态
     switchPane("paper");
     syncCriticDock(true);
-    try { await runCriticSingle(runningAsk); }
+    try { await runDirectEdit(runningAsk); }
     finally { runningAsk = ""; }
   }
 

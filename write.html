@@ -306,7 +306,7 @@
           </div>
           <div class="chat-foot">
             <div class="chat-mode" id="chatMode">
-              <button type="button" class="chat-mode-btn active" data-mode="annotate">AI 评改</button>
+              <button type="button" class="chat-mode-btn active" data-mode="annotate">AI 改稿</button>
               <button type="button" class="chat-mode-btn" data-mode="explain">只问不改</button>
             </div>
             <div class="chat-quick" id="chatQuick">
@@ -464,7 +464,7 @@
     <aside class="work-drawer" id="workDrawer" aria-label="工作窗" hidden>
       <div class="drawer-head">
         <div class="drawer-tabs" id="drawerTabs">
-          <button class="drawer-tab active" data-drawer="critic" type="button">AI 评改<i class="drawer-dot" id="drawerDotCritic" hidden></i></button>
+          <button class="drawer-tab active" data-drawer="critic" type="button">AI 改稿<i class="drawer-dot" id="drawerDotCritic" hidden></i></button>
           <button class="drawer-tab" data-drawer="notes" type="button">旁批<i class="drawer-dot" id="drawerDotNotes" hidden></i></button>
           <button class="drawer-tab" data-drawer="heat" type="button">热力图<i class="drawer-dot" id="drawerDotHeat" hidden></i></button>
           <button class="drawer-tab" data-drawer="score" type="button">评分标准</button>
@@ -479,21 +479,21 @@
           <!-- 单 AI 评改：一次给分 + 逐句评语，作者要求才改稿 -->
           <div class="critic-dock" id="criticDock" hidden>
             <div class="critic-dock-head">
-              <span class="critic-dock-title">AI 评改</span>
-              <span class="critic-stat" id="criticStat">AI 一次给分与逐句评语；你说要改才动稿。</span>
+              <span class="critic-dock-title">AI 改稿</span>
+              <span class="critic-stat" id="criticStat">在左边说一句，AI 直接改稿；这里只留改稿记录。</span>
               <button class="critic-dock-send" id="criticApplyBtn" type="button" disabled>按认可的问题重写整篇</button>
               <button class="critic-dock-btn" id="criticDockClose" type="button">收起</button>
             </div>
             <div class="critic-score" id="criticScore" hidden></div>
           </div>
-          <p class="drawer-empty" id="criticEmpty">还没有结果。在对话框里说一句，AI 会打分并逐句评语；说要改才动稿。逐句评语在「旁批」页。</p>
+          <p class="drawer-empty" id="criticEmpty">还没有改过稿。在左边说一句要改什么，AI 直接动手改。</p>
         </section>
 
         <!-- 旁批：手机端不再挂在稿纸下方，统一收进抽屉；桌面端稿纸右栏仍是原来的对齐旁批 -->
         <section class="drawer-pane" id="drawerPaneNotes" hidden>
           <p class="drawer-notes-tip" id="drawerNotesTip">逐句评语在这里。点卡片可跳到稿纸里的原句；认可后可让 AI 按这些重写整篇。</p>
           <div class="drawer-note-list" id="drawerNoteList"></div>
-          <p class="drawer-empty" id="drawerNoteEmpty">还没有旁批。AI 评改后，逐句评语会出现在这里；提修改要求会直接从头重写整篇。</p>
+          <p class="drawer-empty" id="drawerNoteEmpty">还没有旁批。在左边说一句要改什么，AI 直接动手，稿子会在这里更新。</p>
         </section>
 
         <!-- 热力图：按老师先看开头结尾的顺序展示位置权重，不改总分 -->
@@ -633,7 +633,7 @@
 <script src="assets/js/poster.js?v=20261116N"></script>
 <script src="assets/js/quotes-store.js?v=20261116A"></script>
 <script src="assets/js/heat-score.js?v=20261205H"></script>
-<script src="assets/js/write-single.js?v=20261205H"></script>
+<script src="assets/js/write-direct.js?v=20261205I"></script>
 <script src="assets/js/self-write7.js?v=20261205G"></script>
 <script src="assets/js/auth.js?v=20261116P"></script>
 <script src="assets/js/terms.js?v=20261128H"></script>
