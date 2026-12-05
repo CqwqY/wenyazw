@@ -5710,6 +5710,7 @@
         band: bandOf(std, total) || trim(r.band),   // 档次必须真的含这个分数，算得出来就以算的为准
         dims: dims,
         why: trim(r.why),
+        topicFit: trim(r.topicFit),
         deductions: normalizeDeductions(r.deductions)   // 只评分这一步的扣分项，没给就是空
       });
     });
@@ -5771,9 +5772,16 @@
     var obj;
     try { obj = JSON.parse(s.slice(a, b + 1)); }
     catch (e) { throw new Error("评分 JSON 解析失败，可重试。"); }
+    var fit = trim(obj.topicFit);
+    if (fit !== "偏题" && fit !== "跑题") fit = "";
+    var scores = normalizeScores(obj.scores);
+    /* 跑题/偏题判定挂到每条分数上，分数卡直接显示，不另改存档结构 */
+    if (fit) {
+      scores.forEach(function (s) { s.topicFit = fit; });
+    }
     return {
       overall: trim(obj.overall),
-      scores: normalizeScores(obj.scores),
+      scores: scores,
       heat: obj.heat
     };
   }
@@ -5922,6 +5930,14 @@
         band.className = "cs-band";
         band.textContent = s.band;
         card.appendChild(band);
+      }
+
+      /* 跑题/偏题直接标红，分数再高也能一眼看出问题 */
+      if (s.topicFit === "跑题" || s.topicFit === "偏题") {
+        var fit = document.createElement("div");
+        fit.className = "cs-fit";
+        fit.textContent = s.topicFit;
+        card.appendChild(fit);
       }
 
       if (s.dims && s.dims.length) {
@@ -8061,6 +8077,20 @@
   /* 「我来写」桥接：横线信纸与现有稿纸共用同一份正文/标题状态。
      只暴露必要的读写，内部函数与状态仍留在闭包里。 */
   window.WY_WIZARD_SYNC = syncStartVisibility;
+
+  /* 自己写完切回 AI 侧：标成正文已成稿，稿纸直接显示正文，
+     不让「AI 没生成过大纲」的空稿状态跟横线纸打架。 */
+  window.WY_SELFWRITE_MARK_DRAFT = function () {
+    if (!docBody.trim()) return;
+    stage = "draft";
+    outline = outline || { title: docTitle || "", thesis: "", points: [], note: "" };
+    if (!outline.title) outline.title = docTitle || "";
+    renderAnnotated();
+    switchPane("paper");
+    updateWriteBtn();
+    setDocHint("自己写 · 未评分");
+    saveSessionNow();
+  };
 
   window.WY_SELFWRITE = {
     get: function () {

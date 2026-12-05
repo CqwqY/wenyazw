@@ -2179,6 +2179,17 @@ table.score-table .score-table-key {
   padding: 1px 9px;
 }
 
+.cs-fit {
+  display: inline-block;
+  margin-top: 4px;
+  margin-left: 6px;
+  font-size: 12px;
+  color: #fff;
+  background: #b4443c;
+  border-radius: 999px;
+  padding: 1px 9px;
+}
+
 .cs-dims {
   display: flex;
   flex-wrap: wrap;

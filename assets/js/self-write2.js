@@ -65,15 +65,27 @@
     if (!api) return;
     var d = api.get();
     var title = $("lpTitle"), lines = $("lpLines");
-    if (title && !title.value) title.value = d.title || "";
-    if (lines && !lines.innerText.trim() && d.body) {
-      lines.innerText = d.body;
-      lastDraft = d.body;
+    if (title) title.value = d.title || "";
+    if (lines) {
+      /* AI 侧正文变了（生成/改稿）才覆盖横线纸；自己写的内容没被 AI 动过时原样留着。
+         这样「AI 没生成过文章」时两边共用同一份正文，不会互相清空。 */
+      var cur = lines.innerText.replace(/\u00a0/g, " ");
+      if (d.body && d.body !== lastDraft && (!cur.trim() || cur !== d.body)) {
+        lines.innerText = d.body;
+        lastDraft = d.body;
+      } else if (!d.body && cur.trim()) {
+        /* AI 侧空、横线纸有稿：先同步给 AI，再把 AI 侧标成正文已成稿 */
+        api.set(title ? title.value.trim() : "", cur);
+        if (window.WY_SELFWRITE_MARK_DRAFT) window.WY_SELFWRITE_MARK_DRAFT();
+        lastDraft = cur;
+      }
     }
     updateCount();
   }
 
-  /* 离开我来写：把横线纸内容写回稿纸，避免切换丢内容 */
+  /* 离开我来写：把横线纸内容写回稿纸，避免切换丢内容。
+     横线纸始终保留正文，来回切不靠「重新注入」恢复——AI 侧没生成过大纲/正文时
+     两边共用同一份正文，谁也不清空谁。 */
   function leaveSelf() {
     var api = window.WY_SELFWRITE;
     if (!api) return;
@@ -84,6 +96,9 @@
       api.set(title, lines);
       lastDraft = lines;
     }
+    /* api.set 会清空批注/评分/热力；AI 侧也把 stage 标成正文已成稿，
+       否则「没生成过文章」时 AI 侧一直停在 outline，两边显示互相打架。 */
+    if (window.WY_SELFWRITE_MARK_DRAFT) window.WY_SELFWRITE_MARK_DRAFT();
   }
 
   function toast(msg) {
