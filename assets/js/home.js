@@ -1358,7 +1358,7 @@
 
   if (els.cta) {
     els.cta.addEventListener("click", function () {
-      if (loggedIn()) { location.href = "write.html"; return; }
+      if (loggedIn()) { location.href = "write.html?new=1"; return; }
       pending = true;
       if (auth()) auth().open("login");
     });
@@ -1399,7 +1399,7 @@
     if (auth() && auth().onChange) {
       auth().onChange(function (user) {
         syncShell();
-        if (user && pending) { pending = false; location.href = "write.html"; }
+        if (user && pending) { pending = false; location.href = "write.html?new=1"; }
         if (user && pendingLanding) {
           var target = pendingLanding;
           pendingLanding = null;
