@@ -15,7 +15,8 @@
 <link rel="stylesheet" href="assets/css/mobile.css?v=20261116S">
 <link rel="stylesheet" href="assets/css/theme.css?v=20261116Q">
 <link rel="stylesheet" href="assets/css/motion.css?v=20261128I">
-<link rel="stylesheet" href="assets/css/memory-read3.css?v=20261205C">
+<link rel="stylesheet" href="assets/css/memory.css?v=20261122B">
+<link rel="stylesheet" href="assets/css/memory-read4.css?v=20261205D">
 </head>
 <body class="mr-body">
 
@@ -44,106 +45,102 @@
     <button class="btn btn-primary" id="mrGateLogin" type="button">登录 / 注册</button>
   </div>
 
-  <div class="mr-grid" id="mrGrid" hidden>
+  <div class="mr-app" id="mrGrid" hidden>
 
-    <!-- 左：文章库 -->
-    <aside class="mr-col mr-lib">
-      <div class="mr-panel">
+    <div class="mr-topbar">
+      <div class="mr-topbar-left">
+        <button class="mr-top-btn" id="mrLibBtn" type="button">文章库</button>
+        <span class="mr-top-title" id="mrTopTitle">还没选文章</span>
+      </div>
+      <div class="mr-topbar-right">
+        <button class="mr-top-btn" id="mrEditBtn" type="button" hidden>编辑</button>
+        <button class="mr-top-btn" id="mrDeleteBtn" type="button" hidden>删除</button>
+        <button class="mr-top-btn is-on" id="mrChatBtn" type="button">AI 陪读</button>
+      </div>
+    </div>
+
+    <div class="mr-work">
+      <!-- 主舞台：文稿纸 -->
+      <section class="mr-stage">
+        <div class="mr-empty" id="mrEmpty">
+          <div class="mr-empty-mark">读</div>
+          <h2>先存一篇文章</h2>
+          <p>贴一篇范文、把自己的作文存进来，或从作文列表里挑一篇。存好后就能听、能拆、能练。</p>
+          <button class="btn btn-primary" id="mrEmptyAdd" type="button">添加第一篇文章</button>
+        </div>
+
+        <div class="mr-reader" id="mrReader" hidden>
+          <div class="mr-tabs" id="mrTabs" role="tablist">
+            <button class="mr-tab is-on" data-tab="read" type="button" role="tab">朗读</button>
+            <button class="mr-tab" data-tab="guide" type="button" role="tab">深度读文</button>
+            <button class="mr-tab" data-tab="practice" type="button" role="tab">仿写默写</button>
+          </div>
+
+          <!-- 朗读：横线文稿纸 -->
+          <div class="mr-pane" id="mrPaneRead">
+            <div class="mr-audio">
+              <div class="mr-audio-left">
+                <button class="mr-play" id="mrPlay" type="button" aria-label="播放">▶</button>
+                <button class="btn-outline" id="mrStop" type="button">停止</button>
+                <span class="mr-audio-note" id="mrAudioNote">点段落从那里开始读 · 浏览器朗读不扣分</span>
+              </div>
+              <div class="mr-audio-right">
+                <label class="mr-rate">语速
+                  <select class="input" id="mrRate">
+                    <option value="0.75">慢</option>
+                    <option value="0.9" selected>稍慢</option>
+                    <option value="1">正常</option>
+                    <option value="1.15">稍快</option>
+                  </select>
+                </label>
+                <label class="mr-voice-label">声音
+                  <select class="input" id="mrVoice"></select>
+                </label>
+              </div>
+            </div>
+            <div class="lp-lines mr-paper" id="mrArticle"></div>
+          </div>
+
+          <!-- 深度读文 -->
+          <div class="mr-pane" id="mrPaneGuide" hidden>
+            <div class="mr-pane-head">
+              <div>
+                <h3>把文章拆开看</h3>
+                <p>逐段讲清写了什么、怎么写的、能学什么。按实际用量扣积分。</p>
+              </div>
+              <button class="btn btn-primary" id="mrGuideBtn" type="button">让 AI 深读</button>
+            </div>
+            <div class="mr-status" id="mrGuideStatus"></div>
+            <div class="mr-guide" id="mrGuide"></div>
+          </div>
+
+          <!-- 仿写默写 -->
+          <div class="mr-pane" id="mrPanePractice" hidden>
+            <div class="mr-pane-head">
+              <div>
+                <h3>挑片段，下水练</h3>
+                <p>默写走「记一记」闯关：认读 → 回想 → 挖空 → 排序。仿写则照着写法写自己的事。</p>
+              </div>
+              <button class="btn btn-primary" id="mrFragBtn" type="button">挑片段</button>
+            </div>
+            <div class="mr-status" id="mrFragStatus"></div>
+            <div class="mr-frags" id="mrFrags"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 文章库抽屉 -->
+      <aside class="mr-drawer mr-lib" id="mrLib" hidden>
         <div class="mr-panel-head">
           <h2>我的文章</h2>
           <span class="mr-count" id="mrCount"></span>
         </div>
-        <div class="mr-lib-actions">
-          <button class="btn btn-primary mr-add" id="mrAdd" type="button">+ 添加文章</button>
-        </div>
-        <div class="mr-hint">可粘贴录入，或从已有作文里挑一篇。</div>
+        <button class="btn btn-primary mr-add" id="mrAdd" type="button">+ 添加文章</button>
         <div class="mr-list" id="mrList"></div>
-      </div>
-    </aside>
+      </aside>
 
-    <!-- 中：阅读 / 练习 -->
-    <section class="mr-col mr-center">
-      <div class="mr-empty" id="mrEmpty">
-        <div class="mr-empty-mark">读</div>
-        <h2>先存一篇文章</h2>
-        <p>贴一篇范文、把自己的作文存进来，或从作文列表里挑一篇。存好后就能听、能拆、能练。</p>
-        <button class="btn btn-primary" id="mrEmptyAdd" type="button">添加第一篇文章</button>
-      </div>
-
-      <div class="mr-reader" id="mrReader" hidden>
-        <div class="mr-reader-head">
-          <div class="mr-reader-title">
-            <h2 id="mrTitle">无题</h2>
-            <div class="mr-reader-meta" id="mrMeta"></div>
-          </div>
-          <div class="mr-reader-ops">
-            <button class="btn-outline" id="mrEditBtn" type="button">编辑</button>
-            <button class="btn-outline" id="mrDeleteBtn" type="button">删除</button>
-          </div>
-        </div>
-
-        <div class="mr-tabs" id="mrTabs" role="tablist">
-          <button class="mr-tab is-on" data-tab="read" type="button" role="tab">朗读</button>
-          <button class="mr-tab" data-tab="guide" type="button" role="tab">深度读文</button>
-          <button class="mr-tab" data-tab="practice" type="button" role="tab">仿写默写</button>
-        </div>
-
-        <!-- 朗读 -->
-        <div class="mr-pane" id="mrPaneRead">
-          <div class="mr-audio">
-            <div class="mr-audio-left">
-              <button class="mr-play" id="mrPlay" type="button" aria-label="播放">▶</button>
-              <button class="btn-outline" id="mrStop" type="button">停止</button>
-            </div>
-            <div class="mr-audio-right">
-              <label class="mr-rate">语速
-                <select class="input" id="mrRate">
-                  <option value="0.75">慢</option>
-                  <option value="0.9" selected>稍慢</option>
-                  <option value="1">正常</option>
-                  <option value="1.15">稍快</option>
-                </select>
-              </label>
-              <label class="mr-voice-label">声音
-                <select class="input" id="mrVoice"></select>
-              </label>
-            </div>
-          </div>
-          <div class="mr-audio-note" id="mrAudioNote">点段落也能从那里开始读。浏览器朗读，不额外扣分。</div>
-          <article class="mr-article" id="mrArticle"></article>
-        </div>
-
-        <!-- 深度读文 -->
-        <div class="mr-pane" id="mrPaneGuide" hidden>
-          <div class="mr-pane-head">
-            <div>
-              <h3>把文章拆开看</h3>
-              <p>逐段讲清写了什么、怎么写的、能学什么。按实际用量扣积分。</p>
-            </div>
-            <button class="btn btn-primary" id="mrGuideBtn" type="button">让 AI 深读</button>
-          </div>
-          <div class="mr-status" id="mrGuideStatus"></div>
-          <div class="mr-guide" id="mrGuide"></div>
-        </div>
-
-        <!-- 仿写默写 -->
-        <div class="mr-pane" id="mrPanePractice" hidden>
-          <div class="mr-pane-head">
-            <div>
-              <h3>挑片段，下水练</h3>
-              <p>AI 从原文挑值得学的片段；默写补空，仿写照着写法写自己的事。批改按实际用量扣积分。</p>
-            </div>
-            <button class="btn btn-primary" id="mrFragBtn" type="button">挑片段</button>
-          </div>
-          <div class="mr-status" id="mrFragStatus"></div>
-          <div class="mr-frags" id="mrFrags"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 右：AI 陪同 -->
-    <aside class="mr-col mr-chat">
-      <div class="mr-panel mr-chat-panel">
+      <!-- AI 陪读抽屉 -->
+      <aside class="mr-drawer mr-chat" id="mrChat" hidden>
         <div class="mr-panel-head">
           <h2>AI 陪读</h2>
           <span class="mr-online">在</span>
@@ -160,11 +157,71 @@
           <textarea class="input" id="mrChatInput" rows="2" maxlength="600" placeholder="问点什么…"></textarea>
           <button class="btn btn-primary" id="mrChatSend" type="submit">问</button>
         </form>
-        <div class="mr-chat-note">回答按实际用量扣积分 · 失败不收费</div>
-      </div>
-    </aside>
+        <div class="mr-chat-note">按实际用量扣积分 · 失败不收费</div>
+      </aside>
+    </div>
   </div>
 </main>
+
+<!-- 默写闯关全屏层：沿用「记一记」的四步流程 -->
+<div class="mem-mask" id="mrQuizMask" hidden>
+  <div class="mem-stage">
+    <div class="mem-top">
+      <div class="mem-top-left">
+        <span class="mem-phase" id="mqPhase">认读</span>
+        <span class="mem-progress" id="mqProgress"></span>
+      </div>
+      <div class="mem-top-right">
+        <button class="mem-icon-btn" id="mqSound" type="button">声音：开</button>
+        <button class="mem-icon-btn" id="mqExit" type="button">退出</button>
+      </div>
+    </div>
+    <div class="mem-body">
+      <div class="mem-step-dots" id="mqDots"></div>
+      <div class="mem-panel" id="mqReadPanel" hidden>
+        <div class="mem-card" id="mqCard">
+          <div class="mem-card-text" id="mqCardText"></div>
+          <div class="mem-card-hint" id="mqCardHint">点卡片下一条 · 长按重听</div>
+        </div>
+        <div class="mem-tip" id="mqReadTip">认读两遍，再看能不能想起来。</div>
+        <div class="mem-actions">
+          <button class="btn-outline" id="mqReplay" type="button">重听</button>
+          <button class="btn btn-primary" id="mqNext" type="button">下一条</button>
+        </div>
+      </div>
+      <div class="mem-panel" id="mqRecallPanel" hidden>
+        <div class="mem-recall-card">
+          <div class="mem-recall-theme" id="mqRecallTheme">回忆原文</div>
+          <div class="mem-recall-meaning" id="mqRecallHint"></div>
+          <div class="mem-recall-text" id="mqRecallText" hidden></div>
+        </div>
+        <div class="mem-actions">
+          <button class="btn btn-primary" id="mqReveal" type="button">想好了，看原文</button>
+          <button class="btn btn-outline" id="mqRecallNext" type="button" hidden>下一条</button>
+        </div>
+      </div>
+      <div class="mem-panel" id="mqClozePanel" hidden>
+        <div class="mem-prompt">把空补上</div>
+        <div class="mem-cloze-text" id="mqClozeText"></div>
+        <div class="mem-options" id="mqOptions"></div>
+        <div class="mem-feedback" id="mqClozeFeedback"></div>
+      </div>
+      <div class="mem-panel" id="mqOrderPanel" hidden>
+        <div class="mem-prompt">按原文顺序点回去</div>
+        <div class="mem-order-slots" id="mqOrderSlots"></div>
+        <div class="mem-order-bank" id="mqOrderBank"></div>
+        <div class="mem-feedback" id="mqOrderFeedback"></div>
+        <button class="mem-icon-btn" id="mqOrderReset" type="button">重排</button>
+      </div>
+      <div class="mem-panel" id="mqDonePanel" hidden>
+        <div class="mem-done-mark">成</div>
+        <p class="mem-done-line" id="mqDoneLine"></p>
+        <p class="mem-done-sub" id="mqDoneSub"></p>
+        <button class="btn btn-primary" id="mqDoneBtn" type="button">回到文章</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- 添加 / 编辑文章弹层 -->
 <div class="mr-mask" id="mrModal" hidden>
@@ -292,6 +349,6 @@
 
 <script src="assets/js/auth.js?v=20261129A"></script>
 <script src="assets/js/terms.js?v=20261128H"></script>
-<script src="assets/js/memory-read2.js?v=20261205B"></script>
+<script src="assets/js/memory-read3.js?v=20261205B"></script>
 </body>
 </html>
