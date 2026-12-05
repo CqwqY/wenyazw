@@ -1,12 +1,9 @@
-/* 热力评分：稿纸段落条带 + 工作窗热力页。只做视觉，不改字格尺寸。 */
+/* 热力评分：稿纸段落左侧色条 + 工作窗连续红蓝色带。只做视觉，不改字格尺寸。 */
 
-.paper-body p.heat-plus,
-.paper-body p.heat-minus,
-.paper-body p.heat-flat { box-shadow: inset 3px 0 0 var(--line-strong); }
-
-.paper-body p.heat-plus { box-shadow: inset 3px 0 0 var(--brand); background: rgba(29, 112, 72, .055); }
-.paper-body p.heat-minus { box-shadow: inset 3px 0 0 var(--danger); background: rgba(168, 50, 42, .05); }
-
+.paper-body p[data-heat-label] {
+  box-shadow: inset 4px 0 0 var(--heat-color, var(--line-strong));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--heat-color, transparent) 7%, transparent), transparent 62%);
+}
 .paper-body p[data-heat-label]::after {
   content: attr(data-heat-label);
   display: inline-block;
@@ -17,12 +14,11 @@
   font-weight: 400;
   letter-spacing: 0;
   line-height: 1.6;
-  color: var(--ink-soft);
+  color: var(--heat-color, var(--ink-soft));
   background: var(--g-100);
   border-radius: 4px;
   vertical-align: middle;
 }
-.paper-body p.heat-minus[data-heat-label]::after { color: var(--danger); background: rgba(168, 50, 42, .08); }
 
 .heat-tip {
   margin: 0 0 10px;
@@ -30,21 +26,32 @@
   line-height: 1.6;
   color: var(--ink-mute);
 }
+.heat-spectrum { margin-bottom: 12px; }
+.heat-spectrum-bar {
+  height: 12px;
+  border-radius: 6px;
+  border: .5px solid var(--line);
+}
+.heat-spectrum-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--ink-mute);
+}
 .heat-list { display: flex; flex-direction: column; gap: 8px; }
 .heat-card {
   border: .5px solid var(--line);
-  border-left: 3px solid var(--line-strong);
+  border-left: 3px solid var(--heat-color, var(--line-strong));
   border-radius: 8px;
   padding: 9px 11px;
   background: var(--card);
   cursor: pointer;
 }
 .heat-card:hover { border-color: var(--g-300); }
-.heat-card.heat-plus { border-left-color: var(--brand); background: var(--g-50); }
-.heat-card.heat-minus { border-left-color: var(--danger); background: rgba(168, 50, 42, .04); }
 .heat-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .heat-card-top strong { font-size: 13px; font-weight: 600; color: var(--g-900); }
-.heat-card-top span { font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
+.heat-card-top span { font-size: 12px; color: var(--heat-color, var(--ink-soft)); white-space: nowrap; }
 .heat-card-note { margin-top: 4px; font-size: 12px; line-height: 1.5; color: var(--ink-soft); }
 
 @media (max-width: 720px) {

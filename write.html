@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="assets/css/mobile.css?v=20261116S">
 <link rel="stylesheet" href="assets/css/theme.css?v=20261116Q">
 <link rel="stylesheet" href="assets/css/motion.css?v=20261128I">
-<link rel="stylesheet" href="assets/css/heat-score.css?v=20261204A">
+<link rel="stylesheet" href="assets/css/heat-score.css?v=20261205A">
 </head>
 <body>
 
@@ -465,7 +465,8 @@
 
         <!-- 热力图：按老师先看开头结尾的顺序展示位置权重，不改总分 -->
         <section class="drawer-pane" id="drawerPaneHeat" hidden>
-          <p class="heat-tip" id="heatTip">按老师阅卷习惯：先看开头，再看结尾，中间只扫读。权重只说明分数分布，不改变总分。</p>
+          <p class="heat-tip" id="heatTip">每段按质量算分映射到红蓝：红=写得弱，蓝=立得住。权重按开头、结尾、中间分配，只解释分布，不改总分。</p>
+          <div class="heat-spectrum" id="heatSpectrum" hidden></div>
           <div class="heat-list" id="heatList"></div>
           <p class="drawer-empty" id="heatEmpty">还没有热力结果。点一次「AI 评分」，这里会显示开头、结尾和中间各段的权重。</p>
         </section>
@@ -584,7 +585,7 @@
 <script src="assets/js/rules.js?v=20261116N"></script>
 <script src="assets/js/poster.js?v=20261116N"></script>
 <script src="assets/js/quotes-store.js?v=20261116A"></script>
-<script src="assets/js/heat-score.js?v=20261204A"></script>
+<script src="assets/js/heat-score.js?v=20261205B"></script>
 <script src="assets/js/write.js?v=20261204A"></script>
 <script src="assets/js/auth.js?v=20261116P"></script>
 <script src="assets/js/terms.js?v=20261128H"></script>
