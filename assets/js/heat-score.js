@@ -45,7 +45,8 @@
   function baseWeights(total) {
     if (total <= 1) return { body: 1 };
     if (total === 2) return { opening: 0.5, ending: 0.5 };
-    return { opening: 0.3, body: 0.4, ending: 0.3 };
+    /* 老师先看首尾：开头、结尾各 40%，中间整体 20%。 */
+    return { opening: 0.4, body: 0.2, ending: 0.4 };
   }
 
   /* 红=写得好，蓝=写得差：0 分蓝 → 100 分红。 */
@@ -158,11 +159,16 @@
       else seg[i] = 55;
     }
 
-    /* 逐字赋值：一个字符一个热值，与稿纸 .ch 一一对应 */
+    /* 逐字赋值：一个字符一个热值，与稿纸 .ch 一一对应。
+       首尾权重高：热值向两端放大，颜色更醒目；中间权重低：向 50 收敛，退到背景。 */
     var v = [], alpha = [];
     ps.forEach(function (p, pi) {
-      var a = ALPHA * (roleOf(pi, ps.length) === "body" ? 1 : FIDELITY);
-      for (var k = 0; k < p.length; k++) { v.push(seg[pi]); alpha.push(a); }
+      var role = roleOf(pi, ps.length);
+      var isEdge = role !== "body";
+      var a = ALPHA * (isEdge ? FIDELITY : 1);
+      var sv = isEdge ? clamp(50 + (seg[pi] - 50) * 1.15, 0, 100)
+                      : 50 + (seg[pi] - 50) * 0.85;
+      for (var k = 0; k < p.length; k++) { v.push(sv); alpha.push(a); }
     });
     if (!v.length) return null;
 

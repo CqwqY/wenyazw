@@ -465,7 +465,7 @@
 
         <!-- 热力图：按老师先看开头结尾的顺序展示位置权重，不改总分 -->
         <section class="drawer-pane" id="drawerPaneHeat" hidden>
-          <p class="heat-tip" id="heatTip">整篇逐字盖一层热力：红=这篇里相对写得好，蓝=相对弱。分数按本篇区间拉开后再铺到字上，相邻字互相传热，边界自然过渡；卡片显示模型原始分，颜色只看相对强弱，不改总分。</p>
+          <p class="heat-tip" id="heatTip">整篇逐字盖一层热力：红=这篇里相对写得好，蓝=相对弱。开头、结尾各占 40%，中间共 20%；首尾颜色放大更醒目、中间收敛退到背景。卡片显示模型原始分，颜色只看相对强弱，不改总分。</p>
           <div class="heat-spectrum" id="heatSpectrum" hidden></div>
           <div class="heat-list" id="heatList"></div>
           <p class="drawer-empty" id="heatEmpty">还没有热力结果。点一次「AI 评分」，稿纸会逐字盖上红（好）蓝（弱）色图，这里显示各段分数与权重。</p>
@@ -585,7 +585,7 @@
 <script src="assets/js/rules.js?v=20261116N"></script>
 <script src="assets/js/poster.js?v=20261116N"></script>
 <script src="assets/js/quotes-store.js?v=20261116A"></script>
-<script src="assets/js/heat-score.js?v=20261205G"></script>
+<script src="assets/js/heat-score.js?v=20261205H"></script>
 <script src="assets/js/write-v3.js?v=20261205D"></script>
 <script src="assets/js/auth.js?v=20261116P"></script>
 <script src="assets/js/terms.js?v=20261128H"></script>
