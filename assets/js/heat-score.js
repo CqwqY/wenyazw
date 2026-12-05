@@ -101,6 +101,22 @@
     });
 
     bands.sort(function (a, b) { return a.i - b.i; });
+
+    /* 模型给分普遍偏高（常常全 80+），直接用绝对分上色会整篇一片红。
+       按这篇自己的分数区间做相对拉伸：最好的段顶到红，最差的段落到蓝，
+       中间按原顺序展开。卡片仍显示模型原始分，只有颜色用拉伸后的 heat。 */
+    var lo = Infinity, hi = -Infinity;
+    bands.forEach(function (b) { if (b.score < lo) lo = b.score; if (b.score > hi) hi = b.score; });
+    var span = hi - lo;
+    bands.forEach(function (b) {
+      b.raw = b.score;                       // 模型原始分，卡片显示用
+      b.score = span >= 1
+        ? Math.round(18 + (b.score - lo) / span * 64)
+        : Math.round(b.score);
+      b.band = bandOf(b.score).name;
+      b.color = colorOf(b.score);
+    });
+
     var counts = { opening: 0, body: 0, ending: 0 };
     bands.forEach(function (b) { counts[b.role] = (counts[b.role] || 0) + 1; });
     bands.forEach(function (b) {
@@ -233,7 +249,8 @@
       var name = document.createElement("strong");
       name.textContent = ROLE[b.role] + (b.role === "body" ? " · 第 " + (b.i + 1) + " 段" : "");
       var meta = document.createElement("span");
-      meta.textContent = b.score + " 分 · " + b.band + " · 权重 " + b.weightPct + "%";
+      meta.textContent = (b.raw === undefined ? b.score : b.raw) + " 分 · " + b.band +
+        " · 权重 " + b.weightPct + "%";
       top.appendChild(name);
       top.appendChild(meta);
       card.appendChild(top);
